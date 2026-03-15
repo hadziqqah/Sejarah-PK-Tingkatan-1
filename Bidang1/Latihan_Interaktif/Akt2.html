@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport"
+content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no"/>
+
+<title>KUIZ: EKSPLORASI SEJARAH</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+
+<style>
+
+html, body{
+    width:100%;
+    height:100%;
+    touch-action:none;
+}
+
+/* responsive image scaling */
+.draggable{
+    width:clamp(60px, 18vw, 120px);
+    height:clamp(60px, 18vw, 120px);
+    object-fit:contain;
+    user-select:none;
+}
+
+/* touch dragging */
+.dragging{
+    opacity:0.5;
+}
+
+/* drop hover */
+.drop-hover{
+    outline:4px dashed #3b82f6;
+}
+
+/* touch clone */
+.touch-clone{
+    position:fixed;
+    z-index:9999;
+    pointer-events:none;
+    transform:translate(-50%, -50%);
+}
+
+  
+@font-face {
+  font-family: 'Azim';
+  src: url('../../fonts/Azim-Medium.otf');
+}
+.font-azim { font-family: 'Azim', sans-serif; }
+
+
+</style>
+
+</head>
+
+<body class="w-full min-h-screen flex justify-center items-center bg-orange-200 font-azim">
+
+<div id="contentArea" class="relative flex flex-col justify-center items-center w-full h-screen px-4 gap-4 max-w-5xl bg-[length:100%_100%] bg-center bg-no-repeat " style="background-image: url('../../images/Bidang1/bg2.png')">
+
+
+    <!-- Instruction -->
+    <div class="text-xl md:text-3xl font-bold text-center">
+        Seret gambar ke sumber sejarah yang betul
+    </div>
+
+
+    <!-- TABLE -->
+    <div class="grid grid-cols-2 gap-4 w-full">
+
+        <div class="bg-blue-500 text-white text-lg md:text-2xl font-bold text-center p-3 rounded-xl">
+            Sumber Primer
+        </div>
+
+        <div class="bg-green-500 text-white text-lg md:text-2xl font-bold text-center p-3 rounded-xl">
+            Sumber Sekunder
+        </div>
+
+
+        <!-- DROP ZONES -->
+        <div id="primerZone"
+        class="dropzone bg-white rounded-xl min-h-[140px] md:min-h-[180px]
+        flex justify-center items-center shadow"
+        data-type="primer">
+        </div>
+
+
+        <div id="sekunderZone"
+        class="dropzone bg-white rounded-xl min-h-[140px] md:min-h-[180px]
+        flex justify-center items-center shadow"
+        data-type="sekunder">
+        </div>
+
+    </div>
+
+
+    <!-- IMAGE HOLDER -->
+    <div id="placeholder"
+    class="flex flex-wrap justify-center gap-4 w-full min-h-[120px]">
+    </div>
+
+
+
+    <!-- Try Again Popup -->
+    <div id="tryAgainPopup"
+    class="hidden absolute z-50 flex flex-col justify-center items-center gap-4 bg-white p-8 rounded-xl shadow-xl">
+
+        <div class="text-2xl font-bold text-red-500">
+            MASA TAMAT!
+        </div>
+    </div>
+
+
+
+</div>
+
+    <!-- TIMER -->
+    <div id="timer"
+    class="absolute top-3 right-4 bg-black text-white px-4 py-2 rounded-xl text-lg md:text-2xl font-bold shadow-lg">
+        10
+    </div>
+
+    
+
+    <!-- NEXT BUTTON -->
+    <button id="nextBtn"
+    class="hidden absolute bottom-3 right-3 w-16 h-16">
+        <img src="../../images/Buttons/nextBtn.png"
+        class="w-full h-full object-contain">
+    </button>
+
+
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+
+/* =====================
+IMAGE DATA
+===================== */
+const images = [
+  { src:"../../images/Bidang1/Q3_1.png", type:"primer" },
+  { src:"../../images/Bidang1/Q3_2.png", type:"primer" },
+  { src:"../../images/Bidang1/Q3_3.png", type:"sekunder" },
+  { src:"../../images/Bidang1/Q3_4.png", type:"sekunder" }
+];
+
+/* =====================
+ELEMENTS (SAFE CHECK)
+===================== */
+const placeholder = document.getElementById("placeholder");
+const dropzones = document.querySelectorAll(".dropzone");
+const nextBtn = document.getElementById("nextBtn");
+const tryAgainPopup = document.getElementById("tryAgainPopup");
+const timerDisplay = document.getElementById("timer");
+
+if (!placeholder || !nextBtn || !timerDisplay || dropzones.length === 0) {
+  console.error("Required elements missing in HTML");
+  return;
+}
+
+let dragged = null;
+let touchClone = null;
+let timeLeft = 10;
+let timerInterval = null;
+let completed = false;
+let isTouchDragging = false;
+
+let audioCache = {};
+function playSound(src) {
+  if (!audioCache[src]) audioCache[src] = new Audio(src);
+  audioCache[src].currentTime = 0;
+  audioCache[src].play().catch(err => console.warn("Audio play prevented:", err));
+}
+
+/* =====================
+TIMER (SAFE)
+===================== */
+function startTimer() {
+  timerDisplay.textContent = timeLeft;
+
+  timerInterval = setInterval(() => {
+
+    if (completed) return;
+
+    timeLeft--;
+
+    if (timeLeft <= 0) {
+      timeLeft = 0;
+      timerDisplay.textContent = timeLeft;
+
+      clearInterval(timerInterval);
+
+      localStorage.setItem("akt2Score", 0);
+      showNextButton();
+      return;
+    }
+
+    timerDisplay.textContent = timeLeft;
+
+  }, 1000);
+}
+
+function showNextButton() {
+  if (!nextBtn.classList.contains("hidden")) return;
+  nextBtn.classList.remove("hidden");
+}
+
+/* =====================
+CREATE IMAGES
+===================== */
+images.forEach(data => {
+
+  const img = document.createElement("img");
+
+  img.src = data.src;
+  img.className = "draggable cursor-grab";
+  img.draggable = true;
+  img.dataset.type = data.type;
+
+  enableMouseDrag(img);
+  enableTouchDrag(img);
+
+  placeholder.appendChild(img);
+});
+
+/* =====================
+DESKTOP DRAG
+===================== */
+function enableMouseDrag(img) {
+
+  img.addEventListener("dragstart", e => {
+
+    if (isTouchDragging) return;
+
+    dragged = img;
+    e.dataTransfer.effectAllowed = "move";
+
+    requestAnimationFrame(() => {
+      img.classList.add("dragging");
+    });
+
+  });
+
+  img.addEventListener("dragend", () => {
+    img.classList.remove("dragging");
+    dragged = null;
+  });
+}
+
+/* =====================
+TOUCH DRAG
+===================== */
+function enableTouchDrag(img) {
+
+  img.addEventListener("touchstart", e => {
+
+    if (e.touches.length > 1) return;
+
+    isTouchDragging = true;
+    dragged = img;
+
+    touchClone = img.cloneNode(true);
+    touchClone.classList.add("touch-clone");
+    touchClone.style.position = "fixed";
+    touchClone.style.pointerEvents = "none";
+    touchClone.style.zIndex = "9999";
+
+    document.body.appendChild(touchClone);
+
+    moveClone(e.touches[0]);
+
+  }, { passive:false });
+
+  img.addEventListener("touchmove", e => {
+    if (!touchClone) return;
+    e.preventDefault();
+    moveClone(e.touches[0]);
+  }, { passive:false });
+
+  img.addEventListener("touchend", e => {
+    finishTouchDrag(e.changedTouches[0]);
+  });
+
+  img.addEventListener("touchcancel", e => {
+    finishTouchDrag(e.changedTouches[0]);
+  });
+}
+
+function moveClone(touch) {
+  touchClone.style.left = touch.clientX + "px";
+  touchClone.style.top = touch.clientY + "px";
+}
+
+function finishTouchDrag(touch) {
+
+  if (!touchClone) return;
+
+  touchClone.style.display = "none";
+
+  const element = document.elementFromPoint(
+    touch.clientX,
+    touch.clientY
+  );
+
+  touchClone.style.display = "";
+
+  const zone = element ? element.closest(".dropzone") : null;
+
+  if (zone && dragged && zone.dataset.type === dragged.dataset.type) {
+    zone.appendChild(dragged);
+  } else if (dragged) {
+    placeholder.appendChild(dragged);
+  }
+
+  touchClone.remove();
+  touchClone = null;
+  dragged = null;
+  isTouchDragging = false;
+
+  checkComplete();
+}
+
+/* =====================
+DROP ZONES DESKTOP
+===================== */
+dropzones.forEach(zone => {
+
+  zone.addEventListener("dragover", e => {
+    e.preventDefault();
+    zone.classList.add("drop-hover");
+  });
+
+  zone.addEventListener("dragleave", () => {
+    zone.classList.remove("drop-hover");
+  });
+
+  zone.addEventListener("drop", e => {
+
+    e.preventDefault();
+    zone.classList.remove("drop-hover");
+
+    if (dragged && zone.dataset.type === dragged.dataset.type) {
+      zone.appendChild(dragged);
+    } else if (dragged) {
+      placeholder.appendChild(dragged);
+    }
+
+    dragged = null;
+
+    checkComplete();
+  });
+});
+
+/* =====================
+CHECK COMPLETE (FIXED)
+===================== */
+function checkComplete() {
+
+  if (completed) return;
+
+  let allZoneImages = document.querySelectorAll(".dropzone img");
+
+  // Must have exactly 4 images placed
+  if (allZoneImages.length !== images.length) {
+    return;
+  }
+
+  // Check every placed image is correct
+  for (let img of allZoneImages) {
+
+    const parentZone = img.closest(".dropzone");
+
+    playSound('../../audio/correct.mp3');
+    if (!parentZone) return;
+
+    if (img.dataset.type !== parentZone.dataset.type) {
+      playSound('../../audio/wrong.mp3');
+      return; // wrong placement
+    }
+  }
+
+  // If reach here → all correct
+  completed = true;
+  clearInterval(timerInterval);
+
+  playSound('../../audio/success.mp3');
+  localStorage.setItem("akt2Score", 2);
+  showNextButton();
+}
+
+/* =====================
+NEXT BUTTON
+===================== */
+nextBtn.addEventListener("click", () => {
+  playSound('../../audio/pop.mp3');
+  window.location.href = "Akt3.html";
+});
+
+/* =====================
+PREVENT IOS SCROLL
+===================== */
+document.addEventListener("touchmove", function(e){
+  if (isTouchDragging) e.preventDefault();
+},{ passive:false });
+
+/* =====================
+START GAME
+===================== */
+startTimer();
+
+});
+</script>
+</body>
+</html>

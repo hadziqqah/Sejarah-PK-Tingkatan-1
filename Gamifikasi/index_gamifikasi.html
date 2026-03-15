@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Eksplorasi Pagar Sesat</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --gold: #f5c842;
+    --dark-gold: #c49a10;
+    --teal: #0d7a6e;
+    --deep: #0a2533;
+    --light: #e8f4f2;
+    --red: #c0392b;
+    --green: #27ae60;
+    --bronze: #cd7f32;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Nunito', sans-serif;
+    background: var(--deep);
+    color: var(--light);
+    min-height: 100vh;
+    overflow: hidden;
+    user-select: none;
+  }
+
+  /* ===== SCREENS ===== */
+  .screen {
+    position: fixed; inset: 0;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .screen.active { display: flex; }
+
+  /* ===== TITLE SCREEN ===== */
+  #screen-title {
+    background: radial-gradient(ellipse at 50% 80%, #0d4a3a 0%, #0a2533 60%);
+    overflow: hidden;
+  }
+  .pond {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 200px;
+    background: linear-gradient(180deg, #0d7a6e55 0%, #0d7a6e99 100%);
+    border-top: 3px solid #1dbfaa;
+    overflow: hidden;
+  }
+  .pond::before {
+    content: '';
+    position: absolute;
+    top: 20px; left: -100%;
+    width: 300%; height: 20px;
+    background: repeating-linear-gradient(90deg, transparent 0%, #1dbfaa33 50%, transparent 100%);
+    animation: wave 3s linear infinite;
+  }
+  @keyframes wave { to { transform: translateX(33.33%); } }
+
+  .fish {
+    position: absolute;
+    font-size: 48px;
+    bottom: 30px;
+    animation: swim 4s ease-in-out infinite;
+    cursor: default;
+    filter: drop-shadow(0 0 10px #1dbfaa);
+  }
+  @keyframes swim {
+    0%,100% { left: 10%; transform: scaleX(1); }
+    49%     { left: 80%; transform: scaleX(1); }
+    50%     { left: 80%; transform: scaleX(-1); }
+    99%     { left: 10%; transform: scaleX(-1); }
+  }
+
+  .explorer-char {
+    font-size: 72px;
+    animation: float 2s ease-in-out infinite;
+    margin-bottom: 10px;
+  }
+  @keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-12px)} }
+
+  .game-title {
+    font-family: 'Cinzel Decorative', cursive;
+    font-size: clamp(22px, 5vw, 42px);
+    color: var(--gold);
+    text-align: center;
+    text-shadow: 0 0 30px #f5c84299, 2px 2px 0 #7a4f00;
+    line-height: 1.2;
+    margin-bottom: 8px;
+    animation: glow 2s ease-in-out infinite alternate;
+  }
+  @keyframes glow { from{text-shadow:0 0 20px #f5c84299,2px 2px 0 #7a4f00} to{text-shadow:0 0 40px #f5c842cc,2px 2px 0 #7a4f00} }
+
+  .subtitle { color: #a8d8d0; font-size: 14px; margin-bottom: 20px; letter-spacing: 2px; text-transform: uppercase; }
+
+  .narrator-box {
+    background: linear-gradient(135deg, #0d4a3a99, #0a253399);
+    border: 2px solid var(--gold);
+    border-radius: 16px;
+    padding: 16px 24px;
+    max-width: 560px;
+    width: 100%;
+    font-size: 14px;
+    line-height: 1.7;
+    color: #d4ede9;
+    margin-bottom: 24px;
+    backdrop-filter: blur(10px);
+    position: relative;
+  }
+  .narrator-box::before {
+    content: '🐟 Narator:';
+    display: block;
+    color: var(--gold);
+    font-weight: 800;
+    margin-bottom: 8px;
+    font-size: 12px;
+    letter-spacing: 1px;
+  }
+
+  .btn {
+    padding: 14px 40px;
+    font-family: 'Cinzel Decorative', cursive;
+    font-size: 16px;
+    border: none;
+    border-radius: 50px;
+    cursor: pointer;
+    transition: all .2s;
+    letter-spacing: 1px;
+    position: relative;
+    overflow: hidden;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--gold), var(--dark-gold));
+    color: #3a1f00;
+    box-shadow: 0 4px 20px #f5c84255;
+  }
+  .btn-primary:hover { transform: translateY(-3px) scale(1.05); box-shadow: 0 8px 30px #f5c84277; }
+  .btn-primary:active { transform: scale(.97); }
+
+  .btn-secondary {
+    background: linear-gradient(135deg, var(--teal), #0a5a50);
+    color: white;
+    box-shadow: 0 4px 15px #0d7a6e44;
+    margin-right: 10px;
+  }
+  .btn-secondary:hover { transform: translateY(-2px); box-shadow: 0 6px 20px #0d7a6e66; }
+
+  .btn-danger {
+    background: linear-gradient(135deg, #c0392b, #922b21);
+    color: white;
+    box-shadow: 0 4px 15px #c0392b44;
+  }
+  .btn-danger:hover { transform: translateY(-2px); }
+
+  /* ===== LEVEL INTRO SCREENS ===== */
+  #screen-level-intro {
+    background: radial-gradient(ellipse at 50% 100%, #0d4a3a 0%, #0a2533 70%);
+  }
+
+  .level-badge {
+    background: linear-gradient(135deg, var(--gold), var(--bronze));
+    color: #3a1f00;
+    font-family: 'Cinzel Decorative', cursive;
+    font-size: 12px;
+    padding: 6px 20px;
+    border-radius: 50px;
+    margin-bottom: 12px;
+    letter-spacing: 2px;
+  }
+  .level-title {
+    font-family: 'Cinzel Decorative', cursive;
+    font-size: clamp(18px, 4vw, 32px);
+    color: var(--gold);
+    text-align: center;
+    text-shadow: 2px 2px 0 #7a4f00;
+    margin-bottom: 6px;
+  }
+  .level-subtitle { color: #a8d8d0; font-size: 13px; margin-bottom: 20px; letter-spacing: 1px; }
+
+  /* ===== GAME SCREEN ===== */
+  #screen-game {
+    background: #0a2533;
+    padding: 0;
+    flex-direction: column;
+    justify-content: flex-start;
+  }
+
+  .game-header {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 20px;
+    background: linear-gradient(90deg, #0d4a3a, #0a2533);
+    border-bottom: 2px solid var(--gold);
+    flex-shrink: 0;
+  }
+  .game-header .level-info {
+    font-family: 'Cinzel Decorative', cursive;
+    font-size: 12px;
+    color: var(--gold);
+    letter-spacing: 1px;
+  }
+  .score-display {
+    background: #0d4a3a;
+    border: 2px solid var(--gold);
+    border-radius: 20px;
+    padding: 6px 16px;
+    font-weight: 800;
+    color: var(--gold);
+    font-size: 14px;
+  }
+  .timer-display {
+    background: #2c1a00;
+    border: 2px solid var(--dark-gold);
+    border-radius: 20px;
+    padding: 6px 16px;
+    font-weight: 800;
+    color: #f5c842;
+    font-size: 14px;
+  }
+  .timer-display.urgent { border-color: var(--red); color: var(--red); animation: pulse .5s ease-in-out infinite alternate; }
+  @keyframes pulse { from{opacity:1} to{opacity:.5} }
+
+  /* ===== MAZE CANVAS AREA ===== */
+  .game-area {
+    flex: 1;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  #mazeCanvas {
+    display: block;
+    max-width: 100%;
+    max-height: 100%;
+    border: 3px solid var(--teal);
+    border-radius: 8px;
+    box-shadow: 0 0 40px #0d7a6e44 inset;
+  }
+
+  /* Mobile controls */
+  .dpad {
+    position: absolute;
+    bottom: 20px;
+    right: 20px;
+    display: grid;
+    grid-template-columns: repeat(3, 52px);
+    grid-template-rows: repeat(3, 52px);
+    gap: 4px;
+    z-index: 10;
+  }
+  .dpad button {
+    border: none;
+    border-radius: 12px;
+    background: #0d4a3a99;
+    color: var(--gold);
+    font-size: 22px;
+    cursor: pointer;
+    backdrop-filter: blur(8px);
+    border: 1px solid #1dbfaa55;
+    transition: all .1s;
+  }
+  .dpad button:active { background: var(--teal); transform: scale(.93); }
+  .dpad .empty { background: transparent; border: none; pointer-events: none; }
+
+  /* ===== RESULT SCREEN ===== */
+  #screen-result {
+    background: radial-gradient(ellipse at 50% 60%, #0d4a3a 0%, #0a2533 70%);
+  }
+
+  .result-icon { font-size: 80px; margin-bottom: 10px; animation: bounce .6s ease infinite alternate; }
+  @keyframes bounce { from{transform:scale(1)} to{transform:scale(1.15)} }
+
+  .result-title {
+    font-family: 'Cinzel Decorative', cursive;
+    font-size: clamp(20px, 5vw, 36px);
+    text-align: center;
+    margin-bottom: 8px;
+  }
+  .result-title.success { color: var(--gold); text-shadow: 0 0 20px #f5c84299; }
+  .result-title.fail    { color: #e74c3c; text-shadow: 0 0 20px #e74c3c55; }
+
+  .score-card {
+    background: linear-gradient(135deg, #0d4a3a, #0a3d30);
+    border: 2px solid var(--gold);
+    border-radius: 20px;
+    padding: 24px 40px;
+    text-align: center;
+    margin: 16px 0 24px;
+    min-width: 260px;
+  }
+  .score-card .label { font-size: 12px; color: #a8d8d0; letter-spacing: 2px; margin-bottom: 6px; text-transform: uppercase; }
+  .score-card .big-score { font-family: 'Cinzel Decorative', cursive; font-size: 52px; color: var(--gold); line-height: 1; }
+  .score-card .target { font-size: 13px; color: #a8d8d0; margin-top: 4px; }
+
+  /* Treasure chest */
+  .treasure { font-size: 72px; animation: bounce .5s ease infinite alternate; }
+
+  /* Fireworks */
+  .firework { position: fixed; pointer-events: none; font-size: 30px; animation: firework-fly 1.5s ease-out forwards; }
+  @keyframes firework-fly { 0%{opacity:1;transform:scale(.5) translate(0,0)} 100%{opacity:0;transform:scale(1.5) translate(var(--tx),var(--ty))} }
+
+  /* ===== FINAL SCREEN ===== */
+  #screen-final {
+    background: radial-gradient(ellipse at 50% 50%, #1a6b1a 0%, #0a2533 70%);
+  }
+  .final-title {
+    font-family: 'Cinzel Decorative', cursive;
+    font-size: clamp(24px, 6vw, 48px);
+    color: var(--gold);
+    text-align: center;
+    text-shadow: 0 0 40px #f5c842cc;
+    margin-bottom: 10px;
+  }
+  .stars { font-size: 40px; letter-spacing: 8px; margin-bottom: 16px; }
+  .total-score-card {
+    background: linear-gradient(135deg, #1a6b1a88, #0a5a3088);
+    border: 3px solid var(--gold);
+    border-radius: 24px;
+    padding: 30px 50px;
+    text-align: center;
+    margin-bottom: 24px;
+  }
+  .total-score-card .label { color: #a8d8d0; font-size: 13px; letter-spacing: 2px; margin-bottom: 8px; }
+  .total-score-card .score { font-family: 'Cinzel Decorative', cursive; font-size: 64px; color: var(--gold); }
+
+  /* ===== PROGRESS DOTS ===== */
+  .progress-dots { display: flex; gap: 10px; margin-bottom: 20px; }
+  .dot {
+    width: 14px; height: 14px;
+    border-radius: 50%;
+    background: #0d4a3a;
+    border: 2px solid #1dbfaa44;
+    transition: all .3s;
+  }
+  .dot.active { background: var(--gold); border-color: var(--gold); box-shadow: 0 0 10px var(--gold); }
+  .dot.done   { background: var(--teal); border-color: var(--teal); }
+
+  /* ===== FADE TRANSITION ===== */
+  .fade-enter { animation: fadeIn .5s ease; }
+  @keyframes fadeIn { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
+
+  /* Obstacle label */
+  .obstacle-label {
+    position: absolute;
+    top: -28px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(12,37,51,.9);
+    color: #f5c842;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 4px;
+    white-space: nowrap;
+    pointer-events: none;
+    z-index: 20;
+    letter-spacing: .5px;
+  }
+</style>
+</head>
+<body>
+
+<!-- ========== SCREEN 1: TITLE ========== -->
+<div id="screen-title" class="screen active">
+  <div class="pond">
+    <div class="fish">🐟</div>
+  </div>
+  <div class="explorer-char">🧒</div>
+  <div class="game-title">Eksplorasi<br>Pagar Sesat</div>
+  <div class="subtitle">Kuiz Sejarah Pendidikan Khas</div>
+  <div class="narrator-box">
+    Selamat datang ke permainan <strong>Eksplorasi Pagar Sesat</strong>! Permainan ini mempunyai tiga tahap. Rakan-rakan perlu menyelesaikan tugasan dalam setiap tahap.<br><br>
+    🏔️ <strong>Tahap 1:</strong> Pagar Sesat Gua Purba<br>
+    🚢 <strong>Tahap 2:</strong> Pelabuhan Alam Melayu<br>
+    🏰 <strong>Tahap 3:</strong> Kota Melaka<br><br>
+    Rakan-rakan telah bersedia untuk mengembara sambil selesaikan tugasan? <strong>Mari kita mulakan!</strong>
+  </div>
+  <button class="btn btn-primary fade-enter" onclick="showLevelIntro(1)">SETERUSNYA ▶</button>
+</div>
+
+<!-- ========== SCREEN: LEVEL INTRO ========== -->
+<div id="screen-level-intro" class="screen">
+  <div class="progress-dots" id="progressDots">
+    <div class="dot" id="dot1"></div>
+    <div class="dot" id="dot2"></div>
+    <div class="dot" id="dot3"></div>
+  </div>
+  <div class="explorer-char" id="introChar">🧒</div>
+  <div class="level-badge" id="introBadge">TAHAP 1</div>
+  <div class="level-title" id="introTitle">Pagar Sesat Gua Purba</div>
+  <div class="level-subtitle" id="introSubtitle">🏔️ Alam Prasejarah</div>
+  <div class="narrator-box" id="introNarrator"></div>
+  <button class="btn btn-primary" onclick="startGame()">🎮 MULA</button>
+</div>
+
+<!-- ========== SCREEN: GAME ========== -->
+<div id="screen-game" class="screen">
+  <div class="game-header">
+    <div class="level-info" id="gameLevel">TAHAP 1</div>
+    <div class="score-display">⭐ Mata: <span id="scoreDisplay">0</span></div>
+    <div class="timer-display" id="timerDisplay">⏱ <span id="timerNum">60</span>s</div>
+  </div>
+  <div class="game-area">
+    <canvas id="mazeCanvas"></canvas>
+    <!-- D-Pad for mobile -->
+    <div class="dpad" id="dpad">
+      <div class="empty"></div>
+      <button ontouchstart="setDir(0,-1)" onclick="setDir(0,-1)">▲</button>
+      <div class="empty"></div>
+      <button ontouchstart="setDir(-1,0)" onclick="setDir(-1,0)">◀</button>
+      <div class="empty"></div>
+      <button ontouchstart="setDir(1,0)" onclick="setDir(1,0)">▶</button>
+      <div class="empty"></div>
+      <button ontouchstart="setDir(0,1)" onclick="setDir(0,1)">▼</button>
+      <div class="empty"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== SCREEN: RESULT ========== -->
+<div id="screen-result" class="screen">
+  <div class="result-icon" id="resultIcon">🎉</div>
+  <div class="result-title" id="resultTitle">Tahniah!</div>
+  <div class="narrator-box" id="resultMsg"></div>
+  <div class="score-card">
+    <div class="label">Mata Dikumpulkan</div>
+    <div class="big-score" id="resultScore">0</div>
+    <div class="target" id="resultTarget"></div>
+  </div>
+  <div id="resultButtons"></div>
+</div>
+
+<!-- ========== SCREEN: FINAL ========== -->
+<div id="screen-final" class="screen">
+  <div class="treasure">🏆</div>
+  <div class="final-title">Tahniah!<br>Misi Berjaya!</div>
+  <div class="stars">⭐⭐⭐</div>
+  <div class="narrator-box">
+    Tahniah, anda berjaya selesaikan semua misi! Anda adalah penjelajah yang hebat!
+  </div>
+  <div class="total-score-card">
+    <div class="label">Jumlah Mata</div>
+    <div class="score" id="finalScore">0</div>
+  </div>
+  <button class="btn btn-primary" onclick="resetGame()">🔄 MAIN SEMULA</button>
+</div>
+
+<script>
+// ===== GAME DATA =====
+const LEVELS = [
+  {
+    id: 1, badge: 'TAHAP 1', title: 'Pagar Sesat Gua Purba',
+    subtitle: '🏔️ Alam Prasejarah', char: '🧒', bg: '#2d1810',
+    wallColor: '#5a3a1a', floorColor: '#1a0f05',
+    narrator: 'Anda perlu mengumpul <strong>alat prasejarah</strong> dan mengelak dari objek yang tidak berkaitan.<br><br>Anda perlu mengumpul mata minimum sebanyak <strong>15 mata</strong> untuk layak ke Tahap 2.<br><br>Anda sudah bersedia menyahut cabaran? Jika sudah bersedia, klik butang <strong>MULA</strong>.',
+    target: 15, time: 60,
+    goodItems: [
+      {emoji:'🪨', name:'Batu', pts:5},
+      {emoji:'🦴', name:'Tulang', pts:4},
+      {emoji:'🏹', name:'Panah', pts:5},
+      {emoji:'🔪', name:'Pisau Batu', pts:4},
+      {emoji:'🐚', name:'Kerang', pts:3},
+    ],
+    badItems: [
+      {emoji:'📱', name:'Telefon'},
+      {emoji:'🚗', name:'Kereta'},
+      {emoji:'💡', name:'Lampu'},
+    ]
+  },
+  {
+    id: 2, badge: 'TAHAP 2', title: 'Pelabuhan Alam Melayu',
+    subtitle: '🚢 Zaman Kerajaan Melayu', char: '🧒',
+    bg: '#0a2040', wallColor: '#1a4a7a', floorColor: '#051428',
+    narrator: 'Anda perlu mengumpul <strong>hasil laut kerajaan Alam Melayu</strong> dan mengelak dari objek yang tidak berkaitan.<br><br>Anda perlu mengumpul mata minimum sebanyak <strong>20 mata terkumpul</strong> untuk layak ke Tahap 3.<br><br>Anda sudah bersedia menyahut cabaran? Klik butang <strong>MULA</strong>.',
+    target: 20, time: 70,
+    goodItems: [
+      {emoji:'🐠', name:'Ikan', pts:4},
+      {emoji:'🦐', name:'Udang', pts:3},
+      {emoji:'🪸', name:'Karang', pts:4},
+      {emoji:'⚓', name:'Sauh', pts:5},
+      {emoji:'🐡', name:'Ikan Buntal', pts:3},
+    ],
+    badItems: [
+      {emoji:'🏍️', name:'Motosikal'},
+      {emoji:'💻', name:'Komputer'},
+      {emoji:'🎸', name:'Gitar'},
+    ]
+  },
+  {
+    id: 3, badge: 'TAHAP 3', title: 'Kota Melaka',
+    subtitle: '🏰 Kesultanan Melaka', char: '🧒',
+    bg: '#1a0a2e', wallColor: '#4a1a5a', floorColor: '#0d0518',
+    narrator: 'Anda perlu mengumpul <strong>rempah-ratus</strong> dan mengelak dari objek yang tidak berkaitan.<br><br>Buktikan anda adalah penjelajah terbaik! Klik butang <strong>MULA</strong>.',
+    target: 25, time: 75,
+    goodItems: [
+      {emoji:'🌶️', name:'Cili', pts:4},
+      {emoji:'🫚', name:'Minyak', pts:4},
+      {emoji:'🧄', name:'Bawang Putih', pts:3},
+      {emoji:'🌿', name:'Daun Pandan', pts:3},
+      {emoji:'⭐', name:'Bunga Lawang', pts:5},
+    ],
+    badItems: [
+      {emoji:'🛒', name:'Troli'},
+      {emoji:'🧊', name:'Ais'},
+      {emoji:'🎮', name:'Joystick'},
+    ]
+  }
+];
+
+// ===== STATE =====
+let currentLevel = 1;
+let score = 0;
+let totalScore = 0;
+let timerInterval = null;
+let timeLeft = 60;
+let player = { x: 1, y: 1 };
+let items = [];
+let maze = [];
+let COLS = 15, ROWS = 11;
+let cellSize = 48;
+let gameActive = false;
+
+// ===== NAVIGATION =====
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function showLevelIntro(lvl) {
+  currentLevel = lvl;
+  score = 0;
+  const L = LEVELS[lvl - 1];
+  document.getElementById('introBadge').textContent = L.badge;
+  document.getElementById('introTitle').textContent = L.title;
+  document.getElementById('introSubtitle').textContent = L.subtitle;
+  document.getElementById('introNarrator').innerHTML = L.narrator;
+  document.getElementById('introChar').textContent = L.char;
+
+  // Progress dots
+  for (let i = 1; i <= 3; i++) {
+    const d = document.getElementById('dot' + i);
+    d.className = 'dot';
+    if (i < lvl) d.classList.add('done');
+    else if (i === lvl) d.classList.add('active');
+  }
+
+  showScreen('screen-level-intro');
+}
+
+function resetGame() {
+  currentLevel = 1; totalScore = 0;
+  showLevelIntro(1);
+}
+
+// ===== MAZE GENERATION (simple random) =====
+function generateMaze() {
+  // Create grid filled with walls
+  maze = Array.from({length: ROWS}, () => Array(COLS).fill(1));
+
+  // Simple recursive backtracker
+  function carve(x, y) {
+    maze[y][x] = 0;
+    const dirs = [[0,-2],[0,2],[-2,0],[2,0]].sort(()=>Math.random()-.5);
+    for (const [dx,dy] of dirs) {
+      const nx=x+dx, ny=y+dy;
+      if (nx>0&&nx<COLS-1&&ny>0&&ny<ROWS-1&&maze[ny][nx]===1) {
+        maze[y+dy/2][x+dx/2] = 0;
+        carve(nx, ny);
+      }
+    }
+  }
+  carve(1, 1);
+  maze[1][1] = 0;
+  return maze;
+}
+
+function getFloorCells() {
+  const cells = [];
+  for (let y = 0; y < ROWS; y++)
+    for (let x = 0; x < COLS; x++)
+      if (maze[y][x] === 0 && !(x===1&&y===1)) cells.push({x,y});
+  return cells;
+}
+
+function placeItems() {
+  items = [];
+  const L = LEVELS[currentLevel - 1];
+  const floors = getFloorCells().sort(()=>Math.random()-.5);
+  let idx = 0;
+
+  // Place good items
+  for (let i = 0; i < Math.min(8, floors.length); i++) {
+    const g = L.goodItems[i % L.goodItems.length];
+    items.push({...floors[idx++], ...g, type:'good', collected:false});
+  }
+  // Place bad items
+  for (let i = 0; i < 4; i++) {
+    if (idx >= floors.length) break;
+    const b = L.badItems[i % L.badItems.length];
+    items.push({...floors[idx++], ...b, type:'bad', collected:false});
+  }
+}
+
+// ===== GAME INIT =====
+function startGame() {
+  showScreen('screen-game');
+  const L = LEVELS[currentLevel - 1];
+  document.getElementById('gameLevel').textContent = L.badge + ' – ' + L.title;
+  score = 0;
+  timeLeft = L.time;
+  updateHUD();
+  gameActive = true;
+
+  generateMaze();
+  player = {x:1, y:1};
+  placeItems();
+
+  // Canvas sizing
+  const canvas = document.getElementById('mazeCanvas');
+  const maxW = Math.min(window.innerWidth - 20, 720);
+  const maxH = window.innerHeight - 100;
+  cellSize = Math.floor(Math.min(maxW / COLS, maxH / ROWS));
+  canvas.width = COLS * cellSize;
+  canvas.height = ROWS * cellSize;
+
+  drawMaze();
+  clearInterval(timerInterval);
+  timerInterval = setInterval(tick, 1000);
+}
+
+function tick() {
+  if (!gameActive) return;
+  timeLeft--;
+  updateHUD();
+  if (timeLeft <= 0) endLevel(false, 'Masa tamat!');
+}
+
+function updateHUD() {
+  document.getElementById('scoreDisplay').textContent = score;
+  document.getElementById('timerNum').textContent = timeLeft;
+  const td = document.getElementById('timerDisplay');
+  td.classList.toggle('urgent', timeLeft <= 10);
+}
+
+// ===== DRAWING =====
+function drawMaze() {
+  const canvas = document.getElementById('mazeCanvas');
+  const ctx = canvas.getContext('2d');
+  const L = LEVELS[currentLevel - 1];
+  const cs = cellSize;
+
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // Draw maze cells
+  for (let y = 0; y < ROWS; y++) {
+    for (let x = 0; x < COLS; x++) {
+      if (maze[y][x] === 1) {
+        ctx.fillStyle = L.wallColor;
+        ctx.fillRect(x*cs, y*cs, cs, cs);
+        // Wall texture lines
+        ctx.strokeStyle = 'rgba(255,255,255,.06)';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(x*cs+2, y*cs+2, cs-4, cs-4);
+      } else {
+        ctx.fillStyle = L.floorColor;
+        ctx.fillRect(x*cs, y*cs, cs, cs);
+        // Floor dots
+        ctx.fillStyle = 'rgba(255,255,255,.04)';
+        ctx.beginPath();
+        ctx.arc(x*cs+cs/2, y*cs+cs/2, 2, 0, Math.PI*2);
+        ctx.fill();
+      }
+    }
+  }
+
+  // Draw items
+  const fontSize = Math.max(16, cs - 12);
+  ctx.font = `${fontSize}px serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  for (const item of items) {
+    if (item.collected) continue;
+    const px = item.x*cs + cs/2;
+    const py = item.y*cs + cs/2;
+    // Glow for good items
+    if (item.type === 'good') {
+      ctx.shadowColor = '#f5c842';
+      ctx.shadowBlur = 10;
+    } else {
+      ctx.shadowColor = '#e74c3c';
+      ctx.shadowBlur = 8;
+    }
+    ctx.fillText(item.emoji, px, py);
+    ctx.shadowBlur = 0;
+  }
+
+  // Draw player
+  ctx.font = `${Math.max(18, cs - 8)}px serif`;
+  ctx.shadowColor = '#f5c842';
+  ctx.shadowBlur = 14;
+  ctx.fillText('🧒', player.x*cs + cs/2, player.y*cs + cs/2);
+  ctx.shadowBlur = 0;
+}
+
+// ===== MOVEMENT =====
+function tryMove(dx, dy) {
+  if (!gameActive) return;
+  const nx = player.x + dx;
+  const ny = player.y + dy;
+  if (nx < 0 || nx >= COLS || ny < 0 || ny >= ROWS) return;
+  if (maze[ny][nx] === 1) return;
+  player.x = nx; player.y = ny;
+
+  // Check item pickup
+  for (const item of items) {
+    if (!item.collected && item.x === nx && item.y === ny) {
+      item.collected = true;
+      if (item.type === 'good') {
+        score += item.pts;
+        showPopup('+' + item.pts, '#27ae60', nx, ny);
+      } else {
+        score = Math.max(0, score - 3);
+        showPopup('-3', '#e74c3c', nx, ny);
+      }
+      updateHUD();
+    }
+  }
+
+  // Check if all good items collected
+  const remaining = items.filter(i => !i.collected && i.type === 'good');
+  if (remaining.length === 0) {
+    const L = LEVELS[currentLevel - 1];
+    endLevel(score >= L.target, null);
+  }
+
+  drawMaze();
+}
+
+function setDir(dx, dy) { tryMove(dx, dy); }
+
+document.addEventListener('keydown', e => {
+  const map = {ArrowLeft:[-1,0], ArrowRight:[1,0], ArrowUp:[0,-1], ArrowDown:[0,1],
+               a:[-1,0], d:[1,0], w:[0,-1], s:[0,1]};
+  const d = map[e.key];
+  if (d) { e.preventDefault(); tryMove(...d); }
+});
+
+// ===== POPUP =====
+function showPopup(text, color, cx, cy) {
+  const canvas = document.getElementById('mazeCanvas');
+  const rect = canvas.getBoundingClientRect();
+  const el = document.createElement('div');
+  el.style.cssText = `
+    position:fixed; font-family:'Cinzel Decorative',cursive; font-size:20px; font-weight:900;
+    color:${color}; pointer-events:none; z-index:999; text-shadow:0 2px 8px rgba(0,0,0,.8);
+    transition: all .8s ease-out; opacity:1;
+    left:${rect.left + cx*cellSize + cellSize/2}px;
+    top:${rect.top + cy*cellSize}px;
+    transform: translateX(-50%);
+  `;
+  el.textContent = text;
+  document.body.appendChild(el);
+  setTimeout(() => { el.style.transform = 'translateX(-50%) translateY(-40px)'; el.style.opacity = '0'; }, 50);
+  setTimeout(() => el.remove(), 900);
+}
+
+// ===== END LEVEL =====
+function endLevel(success, msg) {
+  gameActive = false;
+  clearInterval(timerInterval);
+  totalScore += score;
+
+  const L = LEVELS[currentLevel - 1];
+  showScreen('screen-result');
+
+  document.getElementById('resultScore').textContent = score;
+  document.getElementById('resultTarget').textContent = `Sasaran: ${L.target} mata`;
+
+  if (success) {
+    document.getElementById('resultIcon').textContent = '🏆';
+    document.getElementById('resultTitle').className = 'result-title success';
+    document.getElementById('resultTitle').textContent = 'Tahniah! Berjaya!';
+    document.getElementById('resultMsg').innerHTML = `<strong>Syabas!</strong> Anda berjaya kumpul <strong>${score} mata</strong> dan layak ke tahap seterusnya!`;
+
+    if (currentLevel < 3) {
+      document.getElementById('resultButtons').innerHTML = `
+        <button class="btn btn-primary" onclick="showLevelIntro(${currentLevel+1})">TERUSKAN ▶</button>
+      `;
+    } else {
+      document.getElementById('resultButtons').innerHTML = `
+        <button class="btn btn-primary" onclick="showFinal()">🏆 TAMATKAN MISI</button>
+      `;
+    }
+    launchFireworks();
+  } else {
+    document.getElementById('resultIcon').textContent = '😔';
+    document.getElementById('resultTitle').className = 'result-title fail';
+    document.getElementById('resultTitle').textContent = msg || 'Cuba Lagi!';
+    document.getElementById('resultMsg').innerHTML = `Anda perlu sekurang-kurangnya <strong>${L.target} mata</strong> untuk lulus. Anda dapat <strong>${score} mata</strong>. Cuba lagi!`;
+    document.getElementById('resultButtons').innerHTML = `
+      <button class="btn btn-danger" onclick="showLevelIntro(${currentLevel})">🔄 ULANG KEMBALI</button>
+    `;
+  }
+}
+
+function showFinal() {
+  showScreen('screen-final');
+  document.getElementById('finalScore').textContent = totalScore;
+  launchFireworks(); launchFireworks(); launchFireworks();
+}
+
+// ===== FIREWORKS =====
+function launchFireworks() {
+  const emojis = ['🎉','✨','🌟','💫','🎊','🏆','⭐'];
+  for (let i = 0; i < 12; i++) {
+    setTimeout(() => {
+      const el = document.createElement('div');
+      el.className = 'firework';
+      el.textContent = emojis[Math.floor(Math.random()*emojis.length)];
+      const tx = (Math.random() - .5) * 300 + 'px';
+      const ty = (Math.random() - 1) * 300 + 'px';
+      el.style.cssText = `left:${20+Math.random()*60}vw; top:${20+Math.random()*60}vh; --tx:${tx}; --ty:${ty};`;
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 1600);
+    }, i * 120);
+  }
+}
+</script>
+</body>
+</html>

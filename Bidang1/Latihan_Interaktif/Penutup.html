@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>KUIZ: EKSPLORASI SEJARAH</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --gold: #C8952A;
+      --gold-light: #F5C842;
+      --gold-pale: #FDE88A;
+      --dark: #1A0A00;
+      --dark2: #2E1503;
+      --brown: #5C2E00;
+      --red: #8B1A1A;
+      --cream: #FDF3DC;
+      --text-dark: #1A0A00;
+    }
+
+    @font-face {
+      font-family: 'Azim';
+      src: url('../../fonts/Azim-Medium.otf');
+    }
+
+    body {
+      font-family: 'Azim', sans-serif;
+      width: 100vw;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      background: transparent;
+    }
+
+    #akt2 {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background-image: url('../../images/Bidang1/bg1.png');
+      background-size: 100% 100%;
+      background-position: center;
+      background-repeat: no-repeat;
+      overflow: hidden;
+    }
+
+    /* Dark overlay for readability on bright bg */
+    #akt2::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse at center, rgba(26,10,0,0.55) 0%, rgba(26,10,0,0.72) 100%);
+      z-index: 0;
+    }
+
+    /* Decorative corner ornaments */
+    .corner {
+      position: absolute;
+      width: 120px;
+      height: 120px;
+      z-index: 1;
+      opacity: 0.7;
+    }
+    .corner-tl { top: 12px; left: 12px; }
+    .corner-tr { top: 12px; right: 12px; transform: scaleX(-1); }
+    .corner-bl { bottom: 12px; left: 12px; transform: scaleY(-1); }
+    .corner-br { bottom: 12px; right: 12px; transform: scale(-1); }
+
+    .main-card {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0;
+      animation: cardIn 0.8s cubic-bezier(0.23, 1, 0.32, 1) both;
+    }
+
+    @keyframes cardIn {
+      from { opacity: 0; transform: translateY(40px) scale(0.92); }
+      to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* Title badge */
+    .title-badge {
+      background: linear-gradient(135deg, var(--dark2) 0%, var(--brown) 50%, var(--dark2) 100%);
+      border: 3px solid var(--gold);
+      border-radius: 12px 12px 0 0;
+      padding: 14px 48px 10px;
+      text-align: center;
+      position: relative;
+    }
+    .title-badge::after {
+      content: '';
+      position: absolute;
+      bottom: -2px; left: 10%; right: 10%;
+      height: 2px;
+      background: var(--gold-light);
+    }
+
+    .title-badge .label {
+      font-family: 'Azim', sans-serif;
+      font-size: clamp(11px, 1.4vw, 15px);
+      letter-spacing: 0.3em;
+      color: var(--gold-pale);
+      text-transform: uppercase;
+      margin-bottom: 2px;
+    }
+
+    .title-badge .main-title {
+      font-family: 'Azim', sans-serif;
+      font-size: clamp(18px, 3vw, 36px);
+      font-weight: 900;
+      color: var(--gold-light);
+      text-shadow: 0 0 20px rgba(245,200,66,0.6), 0 2px 4px rgba(0,0,0,0.8);
+      letter-spacing: 0.05em;
+      line-height: 1.1;
+    }
+
+    /* Score panel */
+    .score-panel {
+      background: linear-gradient(160deg, rgba(253,243,220,0.97) 0%, rgba(245,220,160,0.97) 100%);
+      border: 3px solid var(--gold);
+      border-top: none;
+      border-radius: 0 0 4px 4px;
+      padding: 32px 56px 24px;
+      text-align: center;
+      min-width: clamp(280px, 50vw, 520px);
+      box-shadow: 0 12px 48px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.5);
+    }
+
+    .score-label {
+      font-family: 'Azim', sans-serif;
+      font-size: clamp(11px, 1.2vw, 14px);
+      letter-spacing: 0.35em;
+      text-transform: uppercase;
+      color: var(--brown);
+      margin-bottom: 8px;
+    }
+
+    .score-number {
+      font-family: 'Azim', sans-serif;
+      font-size: clamp(56px, 10vw, 110px);
+      font-weight: 900;
+      line-height: 1;
+      color: var(--gold);
+      text-shadow: 2px 3px 0 var(--brown), 0 0 30px rgba(200,149,42,0.5);
+      animation: scorePop 0.6s 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+    }
+
+    @keyframes scorePop {
+      from { transform: scale(0.4); opacity: 0; }
+      to   { transform: scale(1);   opacity: 1; }
+    }
+
+    .score-denom {
+      font-family: 'Azim', sans-serif;
+      font-size: clamp(16px, 2.5vw, 26px);
+      color: var(--brown);
+      letter-spacing: 0.1em;
+      margin-bottom: 4px;
+    }
+
+    /* Stars */
+    .stars {
+      display: flex;
+      justify-content: center;
+      gap: 6px;
+      margin: 12px 0 20px;
+    }
+    .star {
+      font-size: clamp(20px, 3vw, 32px);
+      animation: starIn 0.4s ease both;
+    }
+    .star:nth-child(1) { animation-delay: 0.7s; }
+    .star:nth-child(2) { animation-delay: 0.85s; }
+    .star:nth-child(3) { animation-delay: 1.0s; }
+    .star:nth-child(4) { animation-delay: 1.15s; }
+    .star:nth-child(5) { animation-delay: 1.3s; }
+
+    @keyframes starIn {
+      from { transform: scale(0) rotate(-30deg); opacity: 0; }
+      to   { transform: scale(1) rotate(0deg); opacity: 1; }
+    }
+
+    .divider {
+      width: 80%;
+      height: 1px;
+      background: linear-gradient(to right, transparent, var(--gold), transparent);
+      margin: 0 auto 20px;
+    }
+
+    /* Buttons */
+    .btn-row {
+      display: flex;
+      gap: 16px;
+      justify-content: center;
+    }
+
+    .btn {
+      position: relative;
+      overflow: hidden;
+      font-family: 'Azim', sans-serif;
+      font-size: clamp(12px, 1.3vw, 15px);
+      font-weight: 700;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      padding: 13px 32px;
+      border-radius: 8px;
+      border: 2px solid;
+      cursor: pointer;
+      transition: transform 0.15s, box-shadow 0.15s;
+      min-width: 130px;
+    }
+
+    .btn::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: rgba(255,255,255,0.15);
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
+    .btn:hover::after { opacity: 1; }
+    .btn:active { transform: scale(0.96); }
+
+    .btn-replay {
+      background: linear-gradient(135deg, var(--dark2), var(--brown));
+      border-color: var(--gold);
+      color: var(--gold-pale);
+      box-shadow: 0 4px 16px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,200,80,0.2);
+    }
+    .btn-replay:hover {
+      box-shadow: 0 6px 24px rgba(0,0,0,0.5), 0 0 12px rgba(245,200,66,0.3);
+      transform: translateY(-2px);
+    }
+
+    .btn-finish {
+      background: linear-gradient(135deg, var(--gold) 0%, var(--gold-light) 50%, var(--gold) 100%);
+      border-color: var(--brown);
+      color: var(--dark);
+      box-shadow: 0 4px 16px rgba(200,149,42,0.5), inset 0 1px 0 rgba(255,255,255,0.3);
+    }
+    .btn-finish:hover {
+      box-shadow: 0 6px 28px rgba(200,149,42,0.7);
+      transform: translateY(-2px);
+    }
+
+    /* Particles */
+    .particles {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .particle {
+      position: absolute;
+      width: 4px; height: 4px;
+      border-radius: 50%;
+      background: var(--gold-light);
+      animation: drift linear infinite;
+      opacity: 0;
+    }
+    @keyframes drift {
+      0%   { transform: translateY(100vh) rotate(0deg); opacity: 0; }
+      10%  { opacity: 0.7; }
+      90%  { opacity: 0.4; }
+      100% { transform: translateY(-10vh) rotate(360deg); opacity: 0; }
+    }
+
+    /* Message */
+    .result-msg {
+      font-family: 'Azim', sans-serif;
+      font-size: clamp(11px, 1.3vw, 14px);
+      color: var(--brown);
+      letter-spacing: 0.08em;
+      text-align: center;
+      margin-bottom: 18px;
+      font-style: italic;
+      min-height: 20px;
+    }
+  </style>
+</head>
+
+<body>
+<div id="akt2">
+
+  <!-- Decorative corners SVG -->
+  <svg class="corner corner-tl" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M5 95 L5 5 L95 5" stroke="#C8952A" stroke-width="3" fill="none"/>
+    <path d="M5 5 L25 5 L5 25" stroke="#F5C842" stroke-width="2" fill="rgba(200,149,42,0.2)"/>
+    <circle cx="5" cy="5" r="5" fill="#C8952A"/>
+    <path d="M15 5 Q20 20 5 25" stroke="#C8952A" stroke-width="1.5" fill="none" opacity="0.6"/>
+  </svg>
+  <svg class="corner corner-tr" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M5 95 L5 5 L95 5" stroke="#C8952A" stroke-width="3" fill="none"/>
+    <path d="M5 5 L25 5 L5 25" stroke="#F5C842" stroke-width="2" fill="rgba(200,149,42,0.2)"/>
+    <circle cx="5" cy="5" r="5" fill="#C8952A"/>
+    <path d="M15 5 Q20 20 5 25" stroke="#C8952A" stroke-width="1.5" fill="none" opacity="0.6"/>
+  </svg>
+  <svg class="corner corner-bl" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M5 95 L5 5 L95 5" stroke="#C8952A" stroke-width="3" fill="none"/>
+    <path d="M5 5 L25 5 L5 25" stroke="#F5C842" stroke-width="2" fill="rgba(200,149,42,0.2)"/>
+    <circle cx="5" cy="5" r="5" fill="#C8952A"/>
+    <path d="M15 5 Q20 20 5 25" stroke="#C8952A" stroke-width="1.5" fill="none" opacity="0.6"/>
+  </svg>
+  <svg class="corner corner-br" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M5 95 L5 5 L95 5" stroke="#C8952A" stroke-width="3" fill="none"/>
+    <path d="M5 5 L25 5 L5 25" stroke="#F5C842" stroke-width="2" fill="rgba(200,149,42,0.2)"/>
+    <circle cx="5" cy="5" r="5" fill="#C8952A"/>
+    <path d="M15 5 Q20 20 5 25" stroke="#C8952A" stroke-width="1.5" fill="none" opacity="0.6"/>
+  </svg>
+
+  <!-- Floating particles -->
+  <div class="particles" id="particles"></div>
+
+  <!-- Main content -->
+  <div class="main-card">
+    <div class="title-badge">
+      <div class="label">Tahniah! Anda telah selesai</div>
+      <div class="main-title">Keputusan Akhir</div>
+    </div>
+
+    <div class="score-panel">
+      <div class="score-label">Jumlah Markah</div>
+      <div class="score-number" id="scoreNum">0</div>
+      <div class="score-denom">daripada 10</div>
+
+      <div class="stars" id="starsRow"></div>
+
+      <div class="divider"></div>
+      <div class="result-msg" id="resultMsg"></div>
+
+      <div class="btn-row">
+        <button class="btn btn-replay" id="restartBtn">⟳ &nbsp;Main Semula</button>
+        <button class="btn btn-finish" id="endBtn">✓ &nbsp;Selesai</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  // Scores
+  const akt1 = parseInt(localStorage.getItem("akt1Score")) || 0;
+  const akt2 = parseInt(localStorage.getItem("akt2Score")) || 0;
+  const akt3 = parseInt(localStorage.getItem("akt3Score")) || 0;
+  const akt4 = parseInt(localStorage.getItem("akt4Score")) || 0;
+  const total = akt1 + akt2 + akt3 + akt4;
+
+  // Animate score count up
+  const scoreEl = document.getElementById("scoreNum");
+  let current = 0;
+  const target = total;
+  const duration = 900;
+  const startTime = performance.now() + 500;
+  function animateScore(now) {
+    const elapsed = Math.max(0, now - startTime);
+    const progress = Math.min(elapsed / duration, 1);
+    const eased = 1 - Math.pow(1 - progress, 3);
+    current = Math.round(eased * target);
+    scoreEl.textContent = current;
+    if (progress < 1) requestAnimationFrame(animateScore);
+  }
+  requestAnimationFrame(animateScore);
+
+  // Stars
+  const starsRow = document.getElementById("starsRow");
+  const filledStars = Math.round((total / 10) * 5);
+  for (let i = 0; i < 5; i++) {
+    const s = document.createElement('span');
+    s.className = 'star';
+    s.textContent = i < filledStars ? '★' : '☆';
+    s.style.color = i < filledStars ? '#F5C842' : '#BCA070';
+    starsRow.appendChild(s);
+  }
+
+  // Result message
+  const msgs = [
+    { min: 9, text: "Luar biasa! Anda seorang penjelajah sejarah yang hebat! 🏆" },
+    { min: 7, text: "Sangat baik! Pengetahuan sejarah anda amat membanggakan." },
+    { min: 5, text: "Bagus! Teruskan semangat belajar sejarah anda." },
+    { min: 3, text: "Usaha yang baik! Ulang kaji dan cuba lagi." },
+    { min: 0, text: "Jangan putus asa! Setiap juara bermula dari sini." },
+  ];
+  const msg = msgs.find(m => total >= m.min);
+  document.getElementById("resultMsg").textContent = msg ? msg.text : "";
+
+  // Particles
+  const container = document.getElementById("particles");
+  for (let i = 0; i < 22; i++) {
+    const p = document.createElement('div');
+    p.className = 'particle';
+    const size = Math.random() * 5 + 2;
+    p.style.cssText = `
+      left: ${Math.random() * 100}%;
+      width: ${size}px;
+      height: ${size}px;
+      animation-duration: ${Math.random() * 8 + 6}s;
+      animation-delay: ${Math.random() * 6}s;
+      background: ${Math.random() > 0.5 ? '#F5C842' : '#FDE88A'};
+    `;
+    container.appendChild(p);
+  }
+
+  // Audio
+  let audioCache = {};
+  function playSound(src) {
+    if (!audioCache[src]) audioCache[src] = new Audio(src);
+    audioCache[src].currentTime = 0;
+    audioCache[src].play().catch(()=>{});
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    playSound('../../audio/audiospeech3.mp3');
+  });
+
+  document.getElementById("restartBtn").onclick = () => {
+    playSound('../../audio/pop.mp3');
+    localStorage.clear();
+    window.location.href = "./Akt1.html";
+  };
+
+  document.getElementById("endBtn").onclick = () => {
+    playSound('../../audio/pop.mp3');
+    window.location.href = "../../main.html";
+  };
+</script>
+</body>
+</html>

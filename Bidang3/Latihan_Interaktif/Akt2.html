@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no"/>
+<title>KESULTANAN MELAYU MELAKA - Latihan Interaktif</title>
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+
+<style>
+  
+@font-face {
+  font-family: 'Azim';
+  src: url('../../fonts/Azim-Medium.otf');
+}
+.font-azim { font-family: 'Azim', sans-serif; }
+
+
+</style>
+</head>
+
+<body class="w-full min-h-screen flex justify-center items-center bg-orange-200 font-azim">
+
+    <!-- Main Menu -->
+    <div id="menu" class="absolute flex flex-col justify-center items-center gap-6 w-full h-full z-80  bg-[length:100%_100%] bg-center bg-no-repeat" style="background-image: url('../../images/Bidang3/menubg2.png');">
+
+      <div class="flex flex-col justify-center items-center gap-8 w-3/4 h-1/2 bg-white/50 rounded-xl">
+        <div class="text-4xl font-bold">
+            Melaka sebagai Pusat Perdagangan
+        </div>
+
+        <button id="startBtn"
+        class="px-6 py-3 bg-yellow-500 w-40 h-14 lg:w-60 lg:h-20 2xl:w-70 2xl:h-26 text-black font-bold  rounded-xl text-lg md:text-xl z-20 cursor-pointer transition-all duration-200  shadow-[inset_0_0_0_3px_#fff3d6,0_4px_0_#995c64] active:translate-y-[2px] ">
+        MULA
+        </button>
+        </div>
+    </div>
+
+<div id="akt2" class="relative w-full h-screen bg-[length:100%_100%] bg-center bg-no-repeat" style="background-image: url('../../images/Bidang3/Q2.png');">
+
+    
+    <!-- Instruction -->
+    <div class="absolute top-18 left-1/2 transform -translate-1/2 text-xl md:text-3xl font-bold text-center">
+        Padankan label dengan gambar yang sesuai untuk kenali faktor kegemilngan Melaka sebagai pusat perdagangan
+    </div>
+
+
+</div>
+
+    <button id="nextBtn" class="absolute bottom-3 right-3 size-20 rounded-full z-70 cursor-pointer hidden">
+        <img src="../../images/Buttons/nextBtn.png" class="p-2 size-full">
+    </button>
+
+
+    <!--Congrat POPUP-->
+    <div id="congratPopup" class="absolute w-full h-full bg-black/50 flex justify-center items-center z-70 hidden ">
+
+        <div class="w-3/4 h-1/2 rounded-xl flex flex-col justify-center items-center p-18  bg-[length:100%_100%] bg-center bg-no-repeat fadeZoom" style="background-image: url('../../images/Bidang3/bgcongrats2.png')">
+
+        <div class="flex flex-row justify-center items-center gap-4">
+          <button id="restart" class="w-28 h-8 lg:w-48 lg:h-14 bg-[#f8bbd5] rounded-lg shadow-lg transition-transform duration-150 active:scale-95 cursor-pointer hover:shadow-xl mt-8">ULANG SEMULA</button>
+          <button id="endBtn" class="w-28 h-8 lg:w-48 lg:h-14 bg-[#f8bbd5] rounded-lg shadow-lg transition-transform duration-150 active:scale-95 cursor-pointer hover:shadow-xl mt-8">SELESAI</button>
+        </div>
+        </div>
+
+    </div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+  const menu = document.getElementById("menu");
+  const startBtn = document.getElementById("startBtn");
+  const akt2 = document.getElementById("akt2");
+  const nextBtn = document.getElementById("nextBtn");
+  const congratPopup = document.getElementById("congratPopup");
+  const restartBtn = document.getElementById("restart");
+  const endBtn = document.getElementById("endBtn");
+
+  let audioCache = {};
+function playSound(src) {
+  if (!audioCache[src]) audioCache[src] = new Audio(src);
+  audioCache[src].currentTime = 0;
+  audioCache[src].play().catch(err => console.warn("Audio play prevented:", err));
+}
+
+
+  // Start button: hide menu, show activity
+  startBtn.onclick = () => {
+    playSound('../../audio/pop.mp3');
+    menu.classList.add("hidden");
+    akt2.classList.remove("hidden");
+    initGame(); // initialize SVG lines
+  };
+
+  // Restart: go back to menu
+  restartBtn.onclick = () => {
+    playSound('../../audio/pop.mp3');
+    congratPopup.classList.add("hidden");
+    akt2.classList.add("hidden");
+    menu.classList.remove("hidden");
+    svgOverlay?.remove(); // remove previous SVG overlay if any
+  };
+
+  // End button: go to next activity
+  endBtn.onclick = () => {
+    playSound('../../audio/pop.mp3');
+    window.location.href = "../../main.html";
+  };
+
+  // ========== SVG LINE GAME ==========
+  let svgOverlay;
+  function initGame() {
+    const svgNS = "http://www.w3.org/2000/svg";
+
+    svgOverlay = document.createElementNS(svgNS, "svg");
+    svgOverlay.setAttribute("viewBox", "0 0 1920 1080");
+    svgOverlay.setAttribute("preserveAspectRatio", "none");
+    Object.assign(svgOverlay.style, {
+      position: "absolute",
+      top: "0",
+      left: "0",
+      width: "100%",
+      height: "100%",
+      zIndex: "60"
+    });
+    akt2.appendChild(svgOverlay);
+
+    // Red Circles
+    const redCircles = [
+  { id: 'red1', cx: 740, cy: 375, connected: false, line: null, cross: null },
+  { id: 'red2', cx: 740, cy: 550, connected: false, line: null, cross: null },
+  { id: 'red3', cx: 740, cy: 715, connected: false, line: null, cross: null },
+  { id: 'red4', cx: 740, cy: 900, connected: false, line: null, cross: null }
+];
+    // Gray Circles
+    const grayCircles = [
+      { id: 'gray1', cx: 1320, cy: 325, correctRed: 'red3', connected: false },
+      { id: 'gray2', cx: 1320, cy: 520, correctRed: 'red4', connected: false },
+      { id: 'gray3', cx: 1320, cy: 725, correctRed: 'red1', connected: false },
+      { id: 'gray4', cx: 1320, cy: 920, correctRed: 'red2', connected: false }
+    ];
+
+    redCircles.forEach(r => {
+      const circle = document.createElementNS(svgNS, "circle");
+      circle.setAttribute("cx", r.cx);
+      circle.setAttribute("cy", r.cy);
+      circle.setAttribute("r", 20);
+      circle.setAttribute("fill", "transparent");
+      circle.style.cursor = "pointer";
+      svgOverlay.appendChild(circle);
+      r.element = circle;
+    });
+
+    grayCircles.forEach(g => {
+      const circle = document.createElementNS(svgNS, "circle");
+      circle.setAttribute("cx", g.cx);
+      circle.setAttribute("cy", g.cy);
+      circle.setAttribute("r", 20);
+      circle.setAttribute("fill", "transparent");
+      svgOverlay.appendChild(circle);
+      g.element = circle;
+    });
+
+    let currentLine = null;
+    let activeRed = null;
+
+    function getSvgCoords(e) {
+      let clientX, clientY;
+      if(e.touches && e.touches.length > 0){
+        clientX = e.touches[0].clientX;
+        clientY = e.touches[0].clientY;
+      } else {
+        clientX = e.clientX;
+        clientY = e.clientY;
+      }
+      const rect = svgOverlay.getBoundingClientRect();
+      const x = (clientX - rect.left) * (1920 / rect.width);
+      const y = (clientY - rect.top) * (1080 / rect.height);
+      return { x, y };
+    }
+
+    function onPointerDownRed(e, red){
+  if(red.connected) return;
+
+  // remove previous wrong line
+  if(red.line){
+    red.line.remove();
+    red.line = null;
+  }
+
+  // remove previous cross
+  if(red.cross){
+    red.cross.remove();
+    red.cross = null;
+  }
+
+  activeRed = red;
+
+  const coords = getSvgCoords(e);
+
+  currentLine = document.createElementNS(svgNS, "line");
+  currentLine.setAttribute("x1", red.cx);
+  currentLine.setAttribute("y1", red.cy);
+  currentLine.setAttribute("x2", coords.x);
+  currentLine.setAttribute("y2", coords.y);
+  currentLine.setAttribute("stroke", "red");
+  currentLine.setAttribute("stroke-width", 6);
+  currentLine.setAttribute("stroke-linecap", "round");
+
+  svgOverlay.appendChild(currentLine);
+
+  red.line = currentLine;
+
+  e.preventDefault();
+}
+
+    function onPointerMoveLine(e){
+      if(!currentLine) return;
+      const coords = getSvgCoords(e);
+      currentLine.setAttribute("x2", coords.x);
+      currentLine.setAttribute("y2", coords.y);
+    }
+
+    function onPointerUpLine(e){
+  if(!currentLine || !activeRed) return;
+
+  const coords = getSvgCoords(e);
+  let correctHit = null;
+  let wrongHit = null;
+
+  grayCircles.forEach(g => {
+    const dx = coords.x - g.cx;
+    const dy = coords.y - g.cy;
+    const dist = Math.sqrt(dx*dx + dy*dy);
+
+    if(dist < 25){
+      if(g.correctRed === activeRed.id && !g.connected){
+        correctHit = g;
+      }else{
+        wrongHit = g;
+      }
+    }
+  });
+
+  if(correctHit){
+
+    currentLine.setAttribute("x2", correctHit.cx);
+    currentLine.setAttribute("y2", correctHit.cy);
+
+    activeRed.connected = true;
+    correctHit.connected = true;
+
+    activeRed.line = currentLine;
+
+    playSound('../../audio/correct.mp3');
+    const tick = document.createElementNS(svgNS, "image");
+    tick.setAttributeNS("http://www.w3.org/1999/xlink", "href", "../../images/Buttons/tick.png");
+    tick.setAttribute("x", correctHit.cx - 20);
+    tick.setAttribute("y", correctHit.cy - 20);
+    tick.setAttribute("width", 40);
+    tick.setAttribute("height", 40);
+    svgOverlay.appendChild(tick);
+
+    checkCompletion();
+
+  } 
+  else if(wrongHit){
+
+    currentLine.setAttribute("x2", wrongHit.cx);
+    currentLine.setAttribute("y2", wrongHit.cy);
+
+    playSound('../../audio/wrong.mp3');
+    const cross = document.createElementNS(svgNS, "image");
+    cross.setAttributeNS("http://www.w3.org/1999/xlink", "href", "../../images/Buttons/cross.png");
+    cross.setAttribute("x", wrongHit.cx - 20);
+    cross.setAttribute("y", wrongHit.cy - 20);
+    cross.setAttribute("width", 40);
+    cross.setAttribute("height", 40);
+    svgOverlay.appendChild(cross);
+
+    activeRed.cross = cross;
+    activeRed.line = currentLine;
+
+  }
+  else{
+    currentLine.remove();
+  }
+
+  currentLine = null;
+  activeRed = null;
+}
+
+    function checkCompletion(){
+      const allConnected = grayCircles.every(g => g.connected);
+      if(allConnected){
+        playSound('../../audio/success.mp3');
+        nextBtn.classList.remove("hidden");
+      }
+    }
+
+    redCircles.forEach(r => {
+      r.element.addEventListener("pointerdown", e => onPointerDownRed(e, r));
+    });
+
+    svgOverlay.addEventListener("pointermove", onPointerMoveLine);
+    svgOverlay.addEventListener("pointerup", onPointerUpLine);
+    svgOverlay.addEventListener("pointercancel", onPointerUpLine);
+    svgOverlay.addEventListener("touchmove", e => e.preventDefault(), {passive:false});
+
+    nextBtn.onclick = ()=> {
+      playSound('../../audio/pop.mp3');
+      congratPopup.classList.remove("hidden");
+      playSound('../../audio/audiospeech6.mp3');
+    };
+  }
+
+});
+</script>
+</body>
+</html>

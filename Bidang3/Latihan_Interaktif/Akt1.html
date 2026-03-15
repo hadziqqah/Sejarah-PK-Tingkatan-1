@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no"/>
+<title>KESULTANAN MELAYU MELAKA - Latihan Interaktif</title>
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+
+<style>
+  
+@font-face {
+  font-family: 'Azim';
+  src: url('../../fonts/Azim-Medium.otf');
+}
+.font-azim { font-family: 'Azim', sans-serif; }
+
+
+</style>
+</head>
+
+<body class="w-full min-h-screen flex justify-center items-center bg-orange-200 p-2 font-azim">
+
+    <!-- Main Menu -->
+    <div id="menu" class="absolute flex flex-col justify-center items-center gap-6 w-full h-full bg-white z-40  bg-[length:100%_100%] bg-center bg-no-repeat fadeZoom" style="background-image: url('../../images/Bidang3/menubg1.png')">
+
+      <img id="title" src="../../images/Bidang3/title1.png" class="w-3/4">
+        <button id="startBtn"
+        class="px-6 py-3 bg-yellow-500 w-40 h-14 lg:w-60 lg:h-20 2xl:w-70 2xl:h-26 text-black font-bold rounded-xl text-lg md:text-xl z-20 cursor-pointer transition-all duration-200  shadow-[inset_0_0_0_3px_#fff3d6,0_4px_0_#995c64] active:translate-y-[2px] cursor-pointer">
+        MULA
+        </button>
+
+    </div>
+
+<div id="contentArea" class="relative flex flex-col justify-center items-center w-full gap-6 overflow-hidden">
+
+    <!-- Title -->
+    <div class="text-lg sm:text-2xl md:text-3xl lg:text-4xl font-bold text-center">
+        Susunkan panel mengikut turutan yang betul
+    </div>
+
+    <!-- Content Boxes -->
+    <div id="content" class="flex flex-wrap justify-center items-center gap-4 w-full">
+        <!-- Boxes generated dynamically -->
+    </div>
+
+    <!-- Submit Button -->
+    <button id="submitBtn" class="mt-4 px-4 sm:px-6 md:px-8 py-2 sm:py-3 md:py-4 bg-green-500 text-white text-lg sm:text-xl md:text-2xl font-bold rounded-xl active:scale-95 cursor-pointer">
+        Hantar
+    </button>
+
+       
+</div>
+
+ <button id="nextBtn" class="absolute bottom-3 right-3 size-20 rounded-full cursor-pointer z-10">
+        <img src="../../images/Buttons/nextBtn.png" class="p-2 size-full">
+        </button>
+
+
+    <!--Congrat POPUP-->
+    <div id="congratPopup" class="absolute w-full h-full bg-black/50 flex justify-center items-center z-70 hidden ">
+
+        <div class="relative w-3/4 h-1/2 rounded-xl flex flex-col justify-center items-center p-18  bg-[length:100%_100%] bg-center bg-no-repeat fadeZoom" style="background-image: url('../../images/Bidang3/bgcongrats1.png')">
+
+        <div class="absolute bottom-2 left-1/2 -translate-x-1/2 flex flex-row justify-center items-center gap-4">
+          <button id="restart" class="w-28 h-8 lg:w-48 lg:h-14 bg-[#f8bbd5] rounded-lg shadow-lg transition-transform duration-150 active:scale-95 cursor-pointer hover:shadow-xl mt-8">ULANG SEMULA</button>
+          <button id="endBtn" class="w-28 h-8 lg:w-48 lg:h-14 bg-[#f8bbd5] rounded-lg shadow-lg transition-transform duration-150 active:scale-95 cursor-pointer hover:shadow-xl mt-8">SELESAI</button>
+        </div>
+        </div>
+
+    </div>
+
+<script>
+const images = [
+  {img:'../../images/Bidang3/akt3/Panel2.jpeg', correctArrange: 2},
+  {img:'../../images/Bidang3/akt3/Panel3.jpeg', correctArrange: 3},
+  {img:'../../images/Bidang3/akt3/Panel1.jpeg', correctArrange: 1},
+  {img:'../../images/Bidang3/akt3/Panel4.jpeg', correctArrange: 4}
+];
+
+const colors = ['bg-red-300','bg-blue-300','bg-yellow-300','bg-green-300'];
+const content = document.getElementById('content');
+const menu = document.getElementById('menu');
+const contentArea = document.getElementById('contentArea');
+const submitBtn = document.getElementById('submitBtn');
+const nextBtn = document.getElementById('nextBtn');
+const congratPopup = document.getElementById('congratPopup');
+const restartBtn = document.getElementById('restart');
+const endBtn = document.getElementById('endBtn');
+const startBtn = document.getElementById('startBtn');
+
+let draggedItem = null;
+let originBox = null;
+let imgWidth = 0;
+let imgHeight = 0;
+
+let audioCache = {};
+function playSound(src) {
+  if (!audioCache[src]) audioCache[src] = new Audio(src);
+  audioCache[src].currentTime = 0;
+  audioCache[src].play().catch(err => console.warn("Audio play prevented:", err));
+}
+
+
+// === START BUTTON ===
+startBtn.addEventListener('click', () => {
+  playSound('../../audio/pop.mp3');
+  menu.classList.add('hidden');
+  contentArea.classList.remove('hidden');
+  initGame();
+});
+
+// === INIT GAME ===
+function initGame() {
+  content.innerHTML = '';
+  nextBtn.style.display = 'none';
+  congratPopup.classList.add('hidden');
+
+  const shuffled = [...images].sort(() => Math.random() - 0.5);
+
+  for (let i=0; i<4; i++){
+    const box = document.createElement('div');
+    box.className = `relative
+      flex justify-center items-center
+      rounded-xl cursor-grab
+      ${colors[i]}
+      w-24 h-24 sm:w-28 sm:h-28 md:w-36 md:h-36 lg:w-56 lg:h-56 xl:w-70 xl:h-70 
+    `;
+    box.dataset.boxIndex = i+1;
+
+    const img = document.createElement('img');
+    img.src = shuffled[i].img;
+    img.dataset.correctArrange = shuffled[i].correctArrange;
+    img.className = `
+      object-contain rounded-xl
+      w-20 h-20 sm:w-24 sm:h-24 md:w-32 md:h-32 lg:w-50 lg:h-50 xl:w-66 xl:h-66 
+      select-none
+    `;
+    img.draggable = false;
+
+    box.appendChild(img);
+    content.appendChild(box);
+
+    img.addEventListener('mousedown', dragStart);
+    img.addEventListener('touchstart', dragStartTouch, {passive:false});
+  }
+}
+
+// === MOUSE EVENTS ===
+function dragStart(e) {
+  e.preventDefault();
+  draggedItem = e.target;
+  originBox = draggedItem.parentElement;
+
+  const rect = draggedItem.getBoundingClientRect();
+  imgWidth = rect.width;
+  imgHeight = rect.height;
+
+  draggedItem.classList.add('opacity-70','scale-110','z-50','absolute','pointer-events-none');
+  document.body.appendChild(draggedItem);
+  moveAt(e.clientX, e.clientY);
+
+  document.addEventListener('mousemove', dragMove);
+  document.addEventListener('mouseup', dragEnd);
+}
+
+function dragMove(e) {
+  if(!draggedItem) return;
+  moveAt(e.clientX, e.clientY);
+}
+
+function dragEnd(e) {
+  dropItem(e.clientX, e.clientY);
+}
+
+// === TOUCH EVENTS ===
+function dragStartTouch(e) {
+  e.preventDefault();
+  const touch = e.touches[0];
+  draggedItem = e.target;
+  originBox = draggedItem.parentElement;
+
+  const rect = draggedItem.getBoundingClientRect();
+  imgWidth = rect.width;
+  imgHeight = rect.height;
+
+  draggedItem.classList.add('opacity-70','scale-110','z-50','absolute','pointer-events-none');
+  document.body.appendChild(draggedItem);
+  moveAt(touch.clientX, touch.clientY);
+
+  document.addEventListener('touchmove', dragMoveTouch, {passive:false});
+  document.addEventListener('touchend', dragEndTouch);
+}
+
+function dragMoveTouch(e) {
+  if(!draggedItem) return;
+  const touch = e.touches[0];
+  moveAt(touch.clientX, touch.clientY);
+}
+
+function dragEndTouch(e) {
+  const touch = e.changedTouches[0];
+  dropItem(touch.clientX, touch.clientY);
+}
+
+// === HELPER ===
+function moveAt(clientX, clientY){
+  draggedItem.style.left = `${clientX - imgWidth / 2}px`;
+  draggedItem.style.top = `${clientY - imgHeight / 2}px`;
+}
+
+// === DROP LOGIC ===
+function dropItem(x, y) {
+  if(!draggedItem) return;
+  const boxes = document.querySelectorAll('#content > div');
+  let dropped = false;
+
+  boxes.forEach(box => {
+    const rect = box.getBoundingClientRect();
+    if(x > rect.left && x < rect.right &&
+       y > rect.top && y < rect.bottom){
+      dropped = true;
+      if(box.firstChild && box.firstChild !== draggedItem) {
+        const temp = box.firstChild;
+        box.replaceChild(draggedItem, temp);
+        originBox.appendChild(temp);
+      } else if(box.firstChild !== draggedItem){
+        box.appendChild(draggedItem);
+      }
+    }
+  });
+
+  if(!dropped){
+    originBox.appendChild(draggedItem);
+  }
+
+  draggedItem.classList.remove('opacity-70','scale-110','z-50','absolute','pointer-events-none');
+  draggedItem.style.left = '';
+  draggedItem.style.top = '';
+  draggedItem = null;
+  originBox = null;
+
+  document.removeEventListener('mousemove', dragMove);
+  document.removeEventListener('mouseup', dragEnd);
+  document.removeEventListener('touchmove', dragMoveTouch);
+  document.removeEventListener('touchend', dragEndTouch);
+}
+
+// === SUBMIT BUTTON ===
+submitBtn.addEventListener('click', () => {
+  playSound('../../audio/pop.mp3');
+  const boxes = document.querySelectorAll('#content > div');
+  let allCorrect = true;
+
+  boxes.forEach((box, idx) => {
+    const img = box.firstChild;
+
+    const oldFeedback = box.querySelector('.feedback');
+    if(oldFeedback) oldFeedback.remove();
+
+    const feedback = document.createElement('img');
+    feedback.className = 'feedback w-6 sm:w-7 md:w-8 h-6 sm:h-7 md:h-8 absolute top-1 right-1';
+    feedback.src = parseInt(img.dataset.correctArrange) === idx + 1 ? '../images/tick.png' : '../images/cross.png';
+    if(parseInt(img.dataset.correctArrange) !== idx + 1) allCorrect = false;
+
+    box.appendChild(feedback);
+  });
+
+  if(allCorrect){
+    playSound('../../audio/correct.mp3');
+    nextBtn.style.display = 'block';
+  } else {
+    setTimeout(() => initGame(), 1500);
+  }
+});
+
+// === NEXT BUTTON ===
+nextBtn.addEventListener('click', () => {
+  playSound('../../audio/pop.mp3');
+  congratPopup.classList.remove('hidden');
+  playSound('../../audio/audiospeech5.mp3');
+});
+
+// === POPUP BUTTONS ===
+restartBtn.addEventListener('click', () => {
+  playSound('../../audio/pop.mp3');
+  congratPopup.classList.add('hidden');
+  menu.classList.remove('hidden');
+  contentArea.classList.add('hidden');
+});
+
+endBtn.addEventListener('click', () =>{
+  playSound('../../audio/pop.mp3');
+  window.location.href = "../../main.html";
+});
+</script>
+</body>
+</html>

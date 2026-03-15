@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no"/>
+<title>SEJARAH PENDIDIKAN KHAS TINGKATAN 1</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+
+<style>
+html,body{
+width:100%;
+height:100%;
+}
+
+@font-face {
+font-family: 'Azim';
+src: url('./fonts/Azim-Medium.otf');
+}
+.font-azim{font-family:'Azim',sans-serif;}
+
+/* modal button background image */
+.videoBtn{
+background-image:url('./images/modal_button.png');
+background-size:100% 100%;
+background-repeat:no-repeat;
+}
+
+.latihanBtn{
+background-image:url('./images/modal_button.png');
+background-size:100% 100%;
+background-repeat:no-repeat;
+}
+
+.topicBtn{
+background-image:url('./images/modal_button.png');
+background-size:100% 100%;
+background-repeat:no-repeat;
+}
+
+.modalBg{
+background-image:url('./images/modal_BG_no_title.png');
+background-size:100% 100%;
+background-repeat:no-repeat;
+background-position:center;
+}
+</style>
+
+</head>
+
+<body class="w-full h-screen flex justify-center items-center font-azim">
+
+<div class="w-full h-full flex flex-col justify-center items-center gap-10 bg-[length:100%_100%] bg-center bg-no-repeat"
+style="background-image:url('./images/cover_page.png');">
+
+<!-- TAJUK IMAGE -->
+
+<img src="./images/tajuk.png" class="h-48 object-contain -mt-42 mb-22"/>
+
+<div class="flex justify-center items-center gap-6 w-3/4">
+
+<button data-bidang="1"
+class="mainBtn w-full h-20 bg-amber-200 rounded-xl text-xl hover:bg-amber-300 cursor-pointer">
+BIDANG 1 </button>
+
+<button data-bidang="2"
+class="mainBtn w-full h-20 bg-amber-200 rounded-xl text-xl hover:bg-amber-300 cursor-pointer">
+BIDANG 2 </button>
+
+<button data-bidang="3"
+class="mainBtn w-full h-20 bg-amber-200 rounded-xl text-xl hover:bg-amber-300 cursor-pointer">
+BIDANG 3 </button>
+
+<!-- Butang Gamifikasi -->
+  <button id="gamifikasiBtn"
+  class="w-full h-20 bg-amber-400 rounded-xl text-xl hover:bg-amber-500 cursor-pointer">
+  GAMIFIKASI </button>
+
+</div>
+</div>
+
+<!-- MAIN MODAL -->
+
+<div id="mainModal"
+class="hidden fixed inset-0 bg-black/50 flex justify-center items-center z-50">
+
+<div class="bg-transparent w-[800px] h-[500px] flex flex-col justify-center items-center gap-6 relative">
+
+<button id="closeMain"
+class="absolute top-3 right-3 text-xl cursor-pointer">✕</button>
+
+<div id="modalTitle" class="text-4xl font-bold text-transparent"></div>
+
+<button id="videoBtn"
+class="videoBtn w-120 h-38 rounded-lg text-white text-3xl cursor-pointer">
+VIDEO PEMBELAJARAN </button>
+
+<button id="latihanBtn"
+class="latihanBtn w-120 h-38 rounded-lg text-white text-3xl cursor-pointer">
+LATIHAN INTERAKTIF </button>
+
+</div>
+</div>
+
+<!-- VIDEO TOPIC MODAL -->
+
+<div id="videoModal"
+class="hidden fixed inset-0 bg-black/50 flex justify-center items-center z-50">
+
+<div class="modalBg w-[800px] h-[500px] flex flex-col justify-center items-center gap-6 relative">
+
+<button id="closeVideo"
+class="absolute top-3 right-3 text-xl cursor-pointer">✕</button>
+
+<div class="text-2xl font-bold">
+PILIH TOPIK
+</div>
+
+<div id="topicContainer"
+class="grid grid-rows-3 gap-4 w-60 ">
+</div>
+
+</div>
+</div>
+
+<!-- LATIHAN TOPIC MODAL -->
+
+<div id="latihanModal"
+class="hidden fixed inset-0 bg-black/50 flex justify-center items-center z-50">
+
+<div class="modalBg w-[800px] h-[500px] flex flex-col justify-center items-center gap-6 relative">
+
+<button id="closeLatihan"
+class="absolute top-3 right-3 text-xl cursor-pointer">✕</button>
+
+<div class="text-2xl font-bold">
+PILIH LATIHAN
+</div>
+
+<div id="latihanContainer"
+class="grid grid-rows-3 gap-4 w-4/5">
+</div>
+
+</div>
+</div>
+
+<script>
+document.getElementById("gamifikasiBtn").onclick = () => {
+    playSound('./audio/pop.mp3'); // optional, kalau nak bunyi pop sama
+    window.location.href = './Gamifikasi/index_gamifikasi.html'; // ganti dengan path HTML sebenar
+};
+
+const data = {
+
+1:{
+topics:[
+{title:"SEBAB DAN AKIBAT", link:"./Bidang1/index1.html"},
+{title:"ALAT BATU ZAMAN PRASEJARAH", link:"./Bidang1/index2.html"}
+],
+latihan:[
+{title:"LATIHAN KUIZ: EKSPLORASI SEJARAH", link:"./Bidang1/Latihan_Interaktif/Akt1.html"},
+{title:"LATIHAN ZAMAN PRASEJARAH", link:"./Bidang3/Latihan_Interaktif/Bidang3_Akt1_LI02_Tajuk.html"}
+]
+},
+
+2:{
+topics:[
+{title:"KERAJAAN ALAM MELAYU", link:"./Bidang2/index1.html"},
+{title:"WARISAN KERAJAAN ALAM MELAYU", link:"./Bidang2/index2.html"}
+],
+latihan:[
+{title:"LATIHAN KUIZ: EKSPLORASI KERAJAAN ALAM MELAYU", link:"./Bidang2/Latihan_Interaktif/Akt1.html"},
+{title:"LATIHAN KUIZ: EKSPLORASI KEGIATAN EKONOMI KERAJAAN ALAM MELAYU", link:"./Bidang2/Latihan_Interaktif/Akt2.html"}
+]
+},
+
+3:{
+topics:[
+{title:"PENGASASAN KESULTANAN MELAYU MELAKA", link:"./Bidang3/index1.html"},
+{title:"KEGEMILANGAN KESULTANAN MELAYU MELAKA", link:"./Bidang3/index2.html"},
+{title:"KEJATUHAN KESULTANAN MELAYU MELAKA", link:"./Bidang3/index3.html"}
+],
+latihan:[
+{title:"LATIHAN KENALI PENGASASAN KESULTANAN MELAYU MELAKA", link:"./Bidang3/Latihan_Interaktif/Akt1.html"},
+{title:"LATIHAN MENERANGKAN KEGEMILANGAN KESULTANAN MELAYU MELAKA SEBAGAI PUSAT", link:"./Bidang3/Latihan_Interaktif/Akt2.html"},
+{title:"LATIHAN KENALI FAKTOR KEJATUHAN MELAKA ", link:"./Bidang3/Latihan_Interaktif/Akt3.html"}
+]
+}
+
+}
+
+let currentBidang = null
+
+let audioCache = {};
+function playSound(src) {
+if (!audioCache[src]) audioCache[src] = new Audio(src);
+audioCache[src].currentTime = 0;
+audioCache[src].play().catch(err => console.warn("Audio play prevented:", err));
+}
+
+const mainModal = document.getElementById("mainModal")
+const videoModal = document.getElementById("videoModal")
+const topicContainer = document.getElementById("topicContainer")
+const modalTitle = document.getElementById("modalTitle")
+const latihanModal = document.getElementById("latihanModal")
+const latihanContainer = document.getElementById("latihanContainer")
+
+document.querySelectorAll(".mainBtn").forEach(btn=>{
+
+btn.addEventListener("click",()=>{
+
+playSound('./audio/pop.mp3')
+
+currentBidang = btn.dataset.bidang
+modalTitle.textContent = "BIDANG " + currentBidang
+
+mainModal.classList.remove("hidden")
+
+})
+
+})
+
+document.getElementById("closeMain").onclick=()=>{
+playSound('./audio/pop.mp3')
+mainModal.classList.add("hidden")
+}
+
+document.getElementById("closeVideo").onclick=()=>{
+playSound('./audio/pop.mp3')
+videoModal.classList.add("hidden")
+}
+
+document.getElementById("videoBtn").onclick=()=>{
+
+playSound('./audio/pop.mp3')
+
+topicContainer.innerHTML=""
+
+const topics = data[currentBidang].topics
+
+topics.forEach(topic=>{
+
+let btn = document.createElement("button")
+
+btn.className="topicBtn h-16 rounded-lg px-2 text-white cursor-pointer"
+
+btn.textContent = topic.title
+
+btn.onclick=()=>{
+window.location.href = topic.link
+}
+
+topicContainer.appendChild(btn)
+
+})
+
+videoModal.classList.remove("hidden")
+
+}
+
+document.getElementById("latihanBtn").onclick=()=>{
+
+playSound('./audio/pop.mp3')
+
+latihanContainer.innerHTML=""
+
+const latihan = data[currentBidang].latihan
+
+latihan.forEach(item=>{
+
+let btn = document.createElement("button")
+
+btn.className="topicBtn h-16 rounded-lg px-2 text-white cursor-pointer"
+
+btn.textContent = item.title
+
+btn.onclick=()=>{
+window.location.href = item.link
+}
+
+latihanContainer.appendChild(btn)
+
+})
+
+latihanModal.classList.remove("hidden")
+
+}
+
+document.getElementById("closeLatihan").onclick=()=>{
+playSound('./audio/pop.mp3')
+latihanModal.classList.add("hidden")
+}
+
+</script>
+
+</body>
+</html>

@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no"/>
+<title>Kerajaan Alam Melayu Latihan Interaktif</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+
+<style>
+html, body{
+  width:100%;
+  height:100%;
+}
+
+
+@font-face {
+  font-family: 'Azim';
+  src: url('../../fonts/Azim-Medium.otf');
+}
+.font-azim { font-family: 'Azim', sans-serif; }
+
+
+</style>
+
+</head>
+
+<body class="w-full min-h-screen flex justify-center items-center bg-orange-200 font-azim">
+
+    <!-- Main Menu -->
+    <div id="menu" class="absolute flex flex-col justify-center items-center gap-6 w-full h-full z-40 overflow-hidden">
+
+        <!-- Background Video
+    <video autoplay muted  playsinline
+    class="absolute top-0 left-0 w-full h-full object-fill -z-10">
+        <source src="../../images/Bidang2/bg2.mp4" type="video/mp4">
+    </video> -->
+
+    <img src="../../images/Bidang2/bg2.png" class="absolute bg-(length:100%_100%) w-full h-full">
+
+    <h class="z-10 text-center text-6xl font-bold text-black shadow-lg bg-white/50 w-1/2 h-1/2 p-2 rounded-xl flex justify-center items-center">Kuiz: Eksplorasi Kegiatan Ekonomi Kerajaan Alam Melayu</h>
+
+        <button id="startBtn"
+        class="absolute bottom-3 px-6 py-3 bg-yellow-500  px-6 md:px-8 py-2 md:py-3 text-black font-bold  rounded-xl text-lg md:text-xl z-20 cursor-pointer transition-all duration-200  shadow-[inset_0_0_0_3px_#fff3d6,0_4px_0_#995c64] active:translate-y-[2px] ">
+        MULA
+        </button>
+
+    </div>
+
+
+<div id="contentArea"
+class="flex flex-col justify-center items-center w-full h-screen p-4 gap-6  bg-[length:100%_100%] bg-center bg-no-repeat fadeZoom" style="background-image: url('../../images/Bidang2/bg4.png')">
+
+    <!-- Instruction -->
+    <div class=" text-xl md:text-xl 2xl: font-bold text-center ">
+        Berikut, di dalam kotak besar terdapat gambarajah hasil bumi kerajaan alam Melayu.Terdapat juga tiga kotak kecil yang berlabel <b>Hasil Hutan</b>,<b>Hasil Laut</b>  dan <b>Hasil Lombong</b>.<br>Anda perlu tarik gambar masuk ke kotak hasil bumi yang bersesuaian.
+    </div>
+
+
+<div id="imgPlaceholder" class="relative flex flex-wrap justify-center gap-4 bg-white rounded-xl shadow-lg px-6 py-12 w-3/4 min-h-[140px]">
+<div class="absolute top-2 text-center ">Hasil Bumi Kerajaan Alam Melayu</div>
+</div>
+
+<div class="flex flex-row gap-6 justify-center items-center w-3/4 h-full">
+
+    <div id="Hutan"
+    class="dropSlot bg-green-200 w-full h-full rounded-xl flex flex-col justify-start items-center gap-2 p-4 font-bold">
+    Hasil Hutan
+    </div>
+
+    <div id="Laut"
+    class="dropSlot bg-blue-200 w-full h-full rounded-xl flex flex-col justify-start items-center gap-2 p-4 font-bold">
+    Hasil Laut
+    </div>
+
+    <div id="Lombong"
+    class="dropSlot bg-yellow-200 w-full h-full rounded-xl flex flex-col justify-start items-center gap-2 p-4 font-bold">
+    Hasil Lombong
+    </div>
+
+</div>
+
+</div>
+
+    
+
+    <!--Congrat POPUP-->
+    <div id="congratPopup" class="absolute w-full h-full bg-black/50 flex justify-center items-center z-70 hidden ">
+
+        <div class="w-full h-full  flex flex-col justify-center items-center p-18  bg-[length:100%_100%] bg-center bg-no-repeat fadeZoom" style="background-image: url('../../images/Bidang2/bgcongrats2.png')">
+
+        <div class="absolute bottom-4 left-1/2 -translate-x-1/2 flex flex-row justify-center items-center gap-4">
+          <button id="restart" class="w-28 h-8 lg:w-48 lg:h-14 bg-[#f8bbd5] rounded-lg shadow-xl transition-transform duration-150 active:scale-95 cursor-pointer hover:shadow-xl mt-8">ULANG SEMULA</button>
+          <button id="endBtn" class="w-28 h-8 lg:w-48 lg:h-14 bg-[#f8bbd5] rounded-lg shadow-xl transition-transform duration-150 active:scale-95 cursor-pointer hover:shadow-xl mt-8">SELESAI</button>
+        </div>
+        </div>
+
+    </div>
+
+<script>
+
+// ==========================
+// MENU CONTROL
+// ==========================
+const menu = document.getElementById("menu");
+const contentArea = document.getElementById("contentArea");
+const startBtn = document.getElementById("startBtn");
+
+const congratPopup = document.getElementById("congratPopup");
+const restartBtn = document.getElementById("restart");
+const endBtn = document.getElementById("endBtn");
+
+let audioCache = {};
+function playSound(src) {
+  if (!audioCache[src]) audioCache[src] = new Audio(src);
+  audioCache[src].currentTime = 0;
+  audioCache[src].play().catch(err => console.warn("Audio play prevented:", err));
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+    // Disable start button initially
+    startBtn.disabled = true;
+    startBtn.classList.add("opacity-50", "cursor-not-allowed"); // optional: gray it out visually
+
+    // Play the audio
+    let audio = new Audio('../../audio/audiospeech2.mp3');
+    audio.play().catch(err => console.warn("Audio play prevented:", err));
+
+    // When audio ends, enable the start button
+    audio.addEventListener("ended", () => {
+        startBtn.disabled = false;
+        startBtn.classList.remove("opacity-50", "cursor-not-allowed");
+    });
+});
+
+
+// start screen
+menu.classList.remove("hidden");
+contentArea.classList.add("hidden");
+
+// start activity
+startBtn.onclick = () =>{
+    playSound('../../audio/pop.mp3');
+    menu.classList.add("hidden");
+    contentArea.classList.remove("hidden");
+};
+
+
+// ==========================
+// IMAGE DATA
+// ==========================
+
+const imageData = [
+
+    { src:"../../images/Bidang2/rotan.png", category:"Hutan" },
+    { src:"../../images/Bidang2/gaharu.png", category:"Hutan" },
+    { src:"../../images/Bidang2/rempah.png", category:"Hutan" },
+    { src:"../../images/Bidang2/sarangBurung.png", category:"Hutan" },
+
+    { src:"../../images/Bidang2/teripang.png", category:"Laut" },
+    { src:"../../images/Bidang2/mutiara.png", category:"Laut" },
+
+    { src:"../../images/Bidang2/tembikar.png", category:"Lombong" }
+
+];
+
+
+// ==========================
+// CREATE IMAGES
+// ==========================
+
+const placeholder = document.getElementById("imgPlaceholder");
+
+function createImages(){
+
+    placeholder.innerHTML = `<div class="absolute top-2 text-center ">Hasil Bumi Kerajaan Alam Melayu</div>`;
+
+    imageData.forEach(data => {
+
+        const img = document.createElement("img");
+
+        img.src = data.src;
+        img.draggable = true;
+        img.dataset.category = data.category;
+
+        img.className =
+        "dragItem w-20 cursor-grab active:cursor-grabbing transition";
+
+        placeholder.appendChild(img);
+
+    });
+
+}
+
+createImages();
+
+
+// ==========================
+// DRAG DROP LOGIC
+// ==========================
+
+let draggedItem = null;
+let originalParent = null;
+
+
+// drag start
+document.addEventListener("dragstart", function(e){
+
+    if(e.target.classList.contains("dragItem"))
+    {
+        draggedItem = e.target;
+        originalParent = e.target.parentElement;
+
+        setTimeout(()=>{
+            e.target.classList.add("opacity-50");
+        },0);
+    }
+
+});
+
+
+// drag end
+document.addEventListener("dragend", function(e){
+
+    if(e.target.classList.contains("dragItem"))
+    {
+        e.target.classList.remove("opacity-50");
+    }
+
+});
+
+
+// slots
+document.querySelectorAll(".dropSlot").forEach(slot => {
+
+    slot.addEventListener("dragover", e=>{
+        e.preventDefault();
+        slot.classList.add("ring-4","ring-green-400");
+    });
+
+    slot.addEventListener("dragleave", ()=>{
+        slot.classList.remove("ring-4","ring-green-400");
+    });
+
+
+    slot.addEventListener("drop", function(e){
+    e.preventDefault();
+    slot.classList.remove("ring-4","ring-green-400");
+
+    const correct = draggedItem.dataset.category;
+    const slotType = slot.id;
+
+    if(correct === slotType)
+    {
+        slot.appendChild(draggedItem);
+        playSound('../../audio/correct.mp3'); 
+    }
+    else
+    {
+        originalParent.appendChild(draggedItem);
+        playSound('../../audio/wrong.mp3'); 
+    }
+
+    checkCompletion();
+});
+
+});
+
+
+// allow drop back to placeholder
+placeholder.addEventListener("dragover", e=>e.preventDefault());
+
+placeholder.addEventListener("drop", e=>{
+
+    e.preventDefault();
+    placeholder.appendChild(draggedItem);
+
+});
+
+
+// ==========================
+// CHECK COMPLETION
+// ==========================
+
+function checkCompletion(){
+
+    const totalImages = imageData.length;
+
+    const placedImages =
+    document.querySelectorAll(".dropSlot img").length;
+
+    if(placedImages === totalImages)
+    {
+        
+        playSound('../../audio/audiospeech3.mp3');
+        congratPopup.classList.remove("hidden");
+    }
+
+}
+
+
+// ==========================
+// RESTART BUTTON
+// ==========================
+
+restartBtn.onclick = () =>{
+    playSound('../../audio/pop.mp3');
+
+    congratPopup.classList.add("hidden");
+
+    // clear slots
+    document.querySelectorAll(".dropSlot").forEach(slot=>{
+        slot.querySelectorAll("img").forEach(img=>{
+            placeholder.appendChild(img);
+        });
+    });
+
+    createImages();
+
+    contentArea.classList.add("hidden");
+    menu.classList.remove("hidden");
+    
+    playSound('../../audio/audiospeech2.mp3');
+};
+
+
+// ==========================
+// END BUTTON
+// ==========================
+
+endBtn.onclick = () =>{
+    playSound('../../audio/pop.mp3');
+    window.location.href = "../../main.html";
+};
+
+</script>
+</body>
+</html>

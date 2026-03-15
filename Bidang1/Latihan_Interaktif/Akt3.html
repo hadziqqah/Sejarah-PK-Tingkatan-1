@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>KUIZ: EKSPLORASI SEJARAH</title>
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+<style>
+
+
+@keyframes fadeZoom {
+  from { opacity: 0; transform: scale(0.6); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+.fadeZoom {
+  animation: fade 0.3s ease;
+}
+
+  
+@font-face {
+  font-family: 'Azim';
+  src: url('../../fonts/Azim-Medium.otf');
+}
+.font-azim { font-family: 'Azim', sans-serif; }
+
+
+</style>
+</head>
+
+<body class="w-full min-h-screen flex items-center justify-center font-azim">
+
+
+<div id="akt2" class="relative  w-full h-screen bg-[length:100%_100%] bg-center bg-no-repeat" style="background-image: url('../../images/Bidang1/Q4.png');">
+
+    
+    <!-- Instruction -->
+    <div class="absolute top-18 left-1/2 transform -translate-x-1/2 text-xl md:text-3xl font-bold text-center w-3/4">
+        Padankan ciri-ciri dia bawah berdasarkan sumber sejarah yang betul.
+    </div>
+
+
+</div>
+
+    <!-- Try Again Popup -->
+    <div id="tryAgainPopup"
+    class="hidden absolute z-70 flex flex-col justify-center items-center gap-4 bg-white p-8 rounded-xl shadow-xl">
+
+        <div class="text-2xl font-bold text-red-500">
+        MASA TAMAT!
+        </div>
+
+        <button id="restartBtn"
+        class="px-6 py-3 bg-blue-500 text-white rounded-xl cursor-pointer">
+        Restart
+        </button>
+
+    </div>
+   
+        <!-- TIMER -->
+    <div id="timer"
+    class="absolute top-3 right-4 bg-black text-white px-4 py-2 rounded-xl text-lg md:text-2xl font-bold shadow-lg">
+        10
+    </div>
+
+    <button id="nextBtn" class="absolute bottom-3 right-3 size-20 rounded-full z-70 cursor-pointer hidden">
+        <img src="../../images/Buttons/nextBtn.png" class="p-2 size-full">
+        </button>
+
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+  const akt2 = document.getElementById("akt2");
+  const svgNS = "http://www.w3.org/2000/svg";
+
+  const svgOverlay = document.createElementNS(svgNS, "svg");
+  svgOverlay.setAttribute("viewBox", "0 0 1920 1080");
+  svgOverlay.setAttribute("preserveAspectRatio", "none");
+  Object.assign(svgOverlay.style, {
+    position: "absolute",
+    top: "0",
+    left: "0",
+    width: "100%",
+    height: "100%",
+    zIndex: "60"
+  });
+  akt2.appendChild(svgOverlay);
+
+  const redCircles = [
+    { id: 'red1', cx: 535, cy: 495, linesLeft: 2 },
+    { id: 'red2', cx: 535, cy: 705, linesLeft: 2 }
+  ];
+
+  const grayCircles = [
+    { id: 'gray1', cx: 1090, cy: 301, correctRed: 'red1' },
+    { id: 'gray2', cx: 1090, cy: 488, correctRed: 'red2' },
+    { id: 'gray3', cx: 1090, cy: 675, correctRed: 'red1' },
+    { id: 'gray4', cx: 1090, cy: 875, correctRed: 'red2' }
+  ];
+
+  redCircles.forEach(r => {
+    const circle = document.createElementNS(svgNS, "circle");
+    circle.setAttribute("cx", r.cx);
+    circle.setAttribute("cy", r.cy);
+    circle.setAttribute("r", 20);
+    circle.setAttribute("fill", "transparent");
+    circle.style.cursor = "pointer";
+    svgOverlay.appendChild(circle);
+    r.element = circle;
+  });
+
+  grayCircles.forEach(g => {
+    const circle = document.createElementNS(svgNS, "circle");
+    circle.setAttribute("cx", g.cx);
+    circle.setAttribute("cy", g.cy);
+    circle.setAttribute("r", 20);
+    circle.setAttribute("fill", "transparent");
+    svgOverlay.appendChild(circle);
+    g.element = circle;
+    g.connected = false;
+  });
+
+  let currentLine = null;
+  let activeRed = null;
+
+  let audioCache = {};
+function playSound(src) {
+  if (!audioCache[src]) audioCache[src] = new Audio(src);
+  audioCache[src].currentTime = 0;
+  audioCache[src].play().catch(err => console.warn("Audio play prevented:", err));
+}
+
+  function getSvgCoords(e) {
+    let clientX, clientY;
+    if(e.touches && e.touches.length > 0){
+      clientX = e.touches[0].clientX;
+      clientY = e.touches[0].clientY;
+    } else {
+      clientX = e.clientX;
+      clientY = e.clientY;
+    }
+    const rect = svgOverlay.getBoundingClientRect();
+    const x = (clientX - rect.left) * (1920 / rect.width);
+    const y = (clientY - rect.top) * (1080 / rect.height);
+    return { x, y };
+  }
+
+  function onPointerDownRed(e, red){
+    if(red.linesLeft <= 0) return;
+    activeRed = red;
+    const coords = getSvgCoords(e);
+    currentLine = document.createElementNS(svgNS, "line");
+    currentLine.setAttribute("x1", red.cx);
+    currentLine.setAttribute("y1", red.cy);
+    currentLine.setAttribute("x2", coords.x);
+    currentLine.setAttribute("y2", coords.y);
+    currentLine.setAttribute("stroke", "red");
+    currentLine.setAttribute("stroke-width", 4);
+    svgOverlay.appendChild(currentLine);
+    e.preventDefault();
+  }
+
+  function onPointerMoveLine(e){
+    if(!currentLine) return;
+    const coords = getSvgCoords(e);
+    currentLine.setAttribute("x2", coords.x);
+    currentLine.setAttribute("y2", coords.y);
+  }
+
+  function onPointerUpLine(e){
+    if(!currentLine || !activeRed) return;
+    const coords = getSvgCoords(e);
+    let hit = null;
+
+    grayCircles.forEach(g => {
+      const dx = coords.x - g.cx;
+      const dy = coords.y - g.cy;
+      const dist = Math.sqrt(dx*dx + dy*dy);
+      if(dist < 25 && g.correctRed === activeRed.id && !g.connected){
+        hit = g;
+      }
+    });
+
+    if(hit){
+      currentLine.setAttribute("x2", hit.cx);
+      currentLine.setAttribute("y2", hit.cy);
+      activeRed.linesLeft--;
+      hit.connected = true;
+      checkCompletion();
+    } else {
+      currentLine.remove();
+    }
+
+    currentLine = null;
+    activeRed = null;
+  }
+
+  function checkCompletion(){
+    const allConnected = grayCircles.every(g => g.connected);
+    if(allConnected){
+        clearInterval(timerInterval);
+        localStorage.setItem("akt3Score", 2);
+        document.getElementById("nextBtn").classList.remove("hidden");
+    }
+}
+
+  redCircles.forEach(r => {
+    r.element.addEventListener("pointerdown", e => onPointerDownRed(e, r));
+  });
+
+  svgOverlay.addEventListener("pointermove", onPointerMoveLine);
+  svgOverlay.addEventListener("pointerup", onPointerUpLine);
+  svgOverlay.addEventListener("pointercancel", onPointerUpLine);
+  svgOverlay.addEventListener("touchmove", e => e.preventDefault(), {passive:false});
+
+  // --- TIMER ---
+  let timeLeft = 10;
+  const timerEl = document.getElementById("timer");
+  let timerInterval = setInterval(() => {
+    timeLeft--;
+    timerEl.textContent = timeLeft;
+    if(timeLeft <= 0){
+    clearInterval(timerInterval);
+    localStorage.setItem("akt3Score", 0);
+    document.getElementById("nextBtn").classList.remove("hidden");
+}
+  }, 1000);
+
+  
+nextBtn.onclick = ()=>{
+
+    window.location.href = "./Akt4.html";
+
+};
+
+
+});
+</script>
+
+
+</body>
+</html>

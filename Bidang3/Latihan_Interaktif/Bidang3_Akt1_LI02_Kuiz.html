@@ -1,0 +1,853 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Kuiz Maze - Zaman Prasejarah</title>
+<style>
+@font-face { font-family: 'Azim'; src: url('../../fonts/Azim-Medium.otf'); }
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Azim', sans-serif;
+  width: 100vw; height: 100vh;
+  overflow: hidden;
+  background: #1a3010;
+  display: flex; flex-direction: column;
+}
+
+/* ═══ HUD ═══ */
+.hud {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 12px;
+  background: rgba(0,0,0,0.62);
+  border-bottom: 2px solid rgba(160,130,50,0.45);
+  flex-shrink: 0; height: 44px; z-index: 30;
+}
+.hud-timer { font-size: 16px; color: #e0c860; letter-spacing: 0.2em; min-width: 52px; }
+.hud-qnum  { font-size: 19px; color: #fff; font-weight: 700; letter-spacing: 0.08em; }
+.hud-lives { display: flex; gap: 3px; align-items: center; }
+.hud-heart { font-size: 18px; transition: all 0.3s; }
+.hud-heart.lost { filter: grayscale(1) opacity(0.2); transform: scale(0.7); }
+.hud-score { font-size: 13px; color: #e0c860; }
+.sv { color: #fff; font-size: 17px; font-weight: 700; }
+
+/* ═══ MAZE AREA ═══ */
+.maze-wrap {
+  flex: 1; position: relative; overflow: hidden; min-height: 0;
+}
+canvas#mc {
+  position: absolute; top: 0; left: 0;
+  width: 100%; height: 100%;
+  display: block;
+}
+
+/* ═══ D-PAD ═══ */
+.dpad {
+  position: absolute; bottom: 10px; right: 10px; z-index: 40;
+  display: grid;
+  grid-template-columns: repeat(3, 48px);
+  grid-template-rows:    repeat(3, 48px);
+  gap: 3px;
+  filter: drop-shadow(0 4px 12px rgba(0,0,0,0.6));
+}
+.dp {
+  background: linear-gradient(145deg, rgba(48,28,6,0.92), rgba(30,16,2,0.95));
+  border: 2px solid rgba(180,140,50,0.7);
+  border-radius: 10px;
+  color: #e0c860; font-size: 20px;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer;
+  user-select: none; -webkit-user-select: none;
+  touch-action: manipulation;
+  box-shadow: 0 3px 0 rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,200,60,0.08);
+  transition: transform 0.07s, box-shadow 0.07s;
+}
+.dp:active { transform: scale(0.9) translateY(2px); box-shadow: none; background: rgba(180,140,50,0.3); }
+.dp-blank  { pointer-events: none; background: transparent; border: none; box-shadow: none; }
+
+/* ═══ QUESTION BAR ═══ */
+.qbar {
+  flex-shrink: 0;
+  background: rgba(12,6,1,0.94);
+  border-top: 2px solid rgba(160,130,50,0.45);
+  padding: 7px 48px 7px 12px;
+  display: flex; align-items: center; gap: 10px;
+  min-height: 50px; z-index: 30; position: relative;
+}
+.qbar-icon { font-size: 18px; flex-shrink: 0; }
+.qbar-text {
+  font-size: clamp(13px,1.8vw,16px);
+  color: #f0e2c0; line-height: 1.35; flex: 1;
+  letter-spacing: 0.02em;
+}
+.qbar-sound {
+  position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+  background: rgba(160,130,50,0.2); border: 1px solid rgba(160,130,50,0.45);
+  border-radius: 5px; width: 32px; height: 32px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 15px; color: #e0c860; cursor: pointer;
+}
+
+/* ═══ FEEDBACK FLASH ═══ */
+.ff {
+  position: absolute; inset: 0; z-index: 50;
+  display: flex; align-items: center; justify-content: center;
+  pointer-events: none; opacity: 0; transition: opacity 0.15s;
+}
+.ff.show { opacity: 1; pointer-events: auto; }
+.ff.ok  { background: rgba(38,168,90,0.74); }
+.ff.bad { background: rgba(190,50,38,0.74); }
+.ff-box { display: flex; flex-direction: column; align-items: center; gap: 6px; animation: ffBnc 0.28s ease both; }
+@keyframes ffBnc { from{transform:scale(0.3)}to{transform:scale(1)} }
+.ff-ico { font-size: clamp(50px,10vw,80px); }
+.ff-txt { font-size: clamp(22px,4vw,36px); color:#fff; letter-spacing:0.15em; text-shadow:0 2px 8px rgba(0,0,0,0.5); }
+
+/* ═══ GAME OVER ═══ */
+.goOverlay {
+  display: none; position: fixed; inset: 0; z-index: 100;
+  background: rgba(0,0,0,0.88);
+  align-items: center; justify-content: center;
+}
+.goOverlay.show { display: flex; }
+.goCard {
+  background: linear-gradient(145deg,#580e0e,#380606);
+  border: 3px solid #c03028; border-radius: 18px;
+  padding: 36px 56px; text-align: center;
+  animation: goIn 0.45s cubic-bezier(0.34,1.56,0.64,1) both;
+}
+@keyframes goIn { from{transform:scale(0.55);opacity:0}to{transform:scale(1);opacity:1} }
+.go-ico  { font-size: 60px; margin-bottom: 10px; }
+.go-ttl  { font-size: 26px; color:#ff7070; letter-spacing:0.12em; margin-bottom:6px; }
+.go-sub  { font-size: 14px; color:rgba(255,180,180,0.7); margin-bottom: 22px; }
+.go-btn  {
+  background: linear-gradient(135deg,#c8a030,#f0c040);
+  border:none; border-radius:40px; padding:13px 44px;
+  font-family:'Azim',sans-serif; font-size:16px; font-weight:700;
+  letter-spacing:0.15em; color:#3a1e00; cursor:pointer;
+  box-shadow:0 4px 0 #8b6000;
+}
+.go-btn:active{transform:translateY(3px);box-shadow:none;}
+
+/* shake */
+@keyframes shk {
+  0%,100%{transform:translateX(0)}
+  20%{transform:translateX(-9px)}
+  40%{transform:translateX(9px)}
+  60%{transform:translateX(-5px)}
+  80%{transform:translateX(5px)}
+}
+.shk { animation: shk 0.38s ease; }
+</style>
+</head>
+<body>
+
+<!-- HUD -->
+<div class="hud">
+  <div class="hud-timer" id="timerEl">0:00</div>
+  <div class="hud-qnum"  id="qnEl">1...</div>
+  <div class="hud-lives">
+    <span class="hud-heart" id="h1">❤️</span>
+    <span class="hud-heart" id="h2">❤️</span>
+    <span class="hud-heart" id="h3">❤️</span>
+  </div>
+  <div class="hud-score">Skor&nbsp;<span class="sv" id="scEl">0</span></div>
+</div>
+
+<!-- MAZE -->
+<div class="maze-wrap" id="mwrap">
+  <canvas id="mc"></canvas>
+
+  <!-- Feedback -->
+  <div class="ff" id="ffEl">
+    <div class="ff-box">
+      <div class="ff-ico" id="ffIco"></div>
+      <div class="ff-txt" id="ffTxt"></div>
+    </div>
+  </div>
+
+  <!-- D-PAD -->
+  <div class="dpad">
+    <div class="dp-blank"></div>
+    <div class="dp" ontouchstart="mv('U');return false" onmousedown="mv('U')">▲</div>
+    <div class="dp-blank"></div>
+    <div class="dp" ontouchstart="mv('L');return false" onmousedown="mv('L')">◀</div>
+    <div class="dp-blank" style="display:flex;align-items:center;justify-content:center;color:rgba(224,200,96,0.25);font-size:18px">✦</div>
+    <div class="dp" ontouchstart="mv('R');return false" onmousedown="mv('R')">▶</div>
+    <div class="dp-blank"></div>
+    <div class="dp" ontouchstart="mv('D');return false" onmousedown="mv('D')">▼</div>
+    <div class="dp-blank"></div>
+  </div>
+</div>
+
+<!-- Question -->
+<div class="qbar">
+  <div class="qbar-icon">📜</div>
+  <div class="qbar-text" id="qtEl">Memuat soalan...</div>
+  <div class="qbar-sound">🔊</div>
+</div>
+
+<!-- Game Over -->
+<div class="goOverlay" id="goEl">
+  <div class="goCard">
+    <div class="go-ico">💀</div>
+    <div class="go-ttl">TIADA NYAWA!</div>
+    <div class="go-sub">Semua nyawa telah habis. Cuba lagi!</div>
+    <button class="go-btn" onclick="restart()">↺ &nbsp;CUBA SEMULA</button>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════
+//  SOALAN
+// ══════════════════════════════════════════
+const QS = [
+  { q:"Zaman prasejarah ialah zaman manusia belum mengenal ____.",
+    o:["lukisan","gambar","muzik","tulisan"], a:3 },
+  { q:"Alat Zaman Paleolitik diperbuat daripada ________.",
+    o:["batu kasar","biji benih","logam","manik"], a:0 },
+  { q:"Pengebumian kubur tempayan dilaksanakan oleh manusia Zaman ___.",
+    o:["paleolitik","mesolitik","neolitik","logam"], a:2 },
+  { q:"Contoh alat batu dari Zaman Neolitik ialah ______.",
+    o:["loceng gangsa","tulang mawas","pisau tembeling","kapak genggam"], a:3 },
+  { q:"Apakah bahan yang digunakan untuk menghasilkan lukisan gua?",
+    o:["tulang","arang","tanah liat","biji benih"], a:1 },
+  { q:"Zaman manakah manusia mula menghasilkan tembikar?",
+    o:["paleolitik","mesolitik","neolitik","logam"], a:2 },
+  { q:"Di negeri manakah terletaknya Lembah Mansuli?",
+    o:["perak","sabah","selangor","sarawak"], a:1 },
+  { q:"Apakah tinggalan prasejarah yang berfungsi sebagai bekas simpanan makanan dan alat pengebumian?",
+    o:["perhiasan","tembikar","alat batu","lukisan gua"], a:1 },
+  { q:"Dimanakah lokasi megalit dijumpai?",
+    o:["gua cha","gua niah","bukit tengkorak","changkat menteri"], a:3 },
+  { q:"Zaman apakah manusia mula menjalankan aktiviti perdagangan?",
+    o:["paleolitik","mesolitik","neolitik","logam"], a:3 },
+];
+
+// ══════════════════════════════════════════
+//  MAZE CONSTANTS & GENERATOR
+// ══════════════════════════════════════════
+const COLS = 13, ROWS = 11;
+let G = [];   // 0=path 1=wall
+
+function buildMaze() {
+  G = Array.from({length:ROWS}, () => new Array(COLS).fill(1));
+
+  function carve(c, r) {
+    G[r][c] = 0;
+    const dirs = shuf([[-2,0],[2,0],[0,-2],[0,2]]);
+    for (const [dc,dr] of dirs) {
+      const nc=c+dc, nr=r+dr;
+      if (nc>0&&nc<COLS-1&&nr>0&&nr<ROWS-1&&G[nr][nc]===1) {
+        G[r+dr/2][c+dc/2] = 0;
+        carve(nc, nr);
+      }
+    }
+  }
+  carve(1, 1);
+
+  // Extra openings for looser maze (like reference image)
+  for (let r=1;r<ROWS-1;r++)
+    for (let c=1;c<COLS-1;c++)
+      if (G[r][c]===1 && Math.random()<0.12) G[r][c]=0;
+
+  // Enforce borders
+  for(let c=0;c<COLS;c++){G[0][c]=1;G[ROWS-1][c]=1;}
+  for(let r=0;r<ROWS;r++){G[r][0]=1;G[r][COLS-1]=1;}
+}
+
+function shuf(a){
+  for(let i=a.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [a[i],a[j]]=[a[j],a[i]];
+  }
+  return a;
+}
+
+// ══════════════════════════════════════════
+//  CANVAS SETUP
+// ══════════════════════════════════════════
+const cv  = document.getElementById('mc');
+const ctx = cv.getContext('2d');
+let CW, CH, SZ, OX, OY;
+
+// Pre-render tile images for performance
+let pathTile, wallTile;
+
+function resize() {
+  const el = document.getElementById('mwrap');
+  CW = el.clientWidth; CH = el.clientHeight;
+  cv.width = CW; cv.height = CH;
+  SZ = Math.floor(Math.min(CW/COLS, CH/ROWS));
+  OX = Math.floor((CW-COLS*SZ)/2);
+  OY = Math.floor((CH-ROWS*SZ)/2);
+  buildTiles();
+}
+
+function buildTiles() {
+  // PATH tile
+  const pc = document.createElement('canvas');
+  pc.width = pc.height = SZ;
+  const px = pc.getContext('2d');
+  // Base sandy colour
+  px.fillStyle='#c0985c';
+  px.fillRect(0,0,SZ,SZ);
+  // Subtle lighter centre
+  const pg=px.createRadialGradient(SZ/2,SZ/2,0,SZ/2,SZ/2,SZ*0.6);
+  pg.addColorStop(0,'rgba(255,235,190,0.18)');
+  pg.addColorStop(1,'rgba(0,0,0,0)');
+  px.fillStyle=pg;
+  px.fillRect(0,0,SZ,SZ);
+  // Edge shadow
+  const es=px.createLinearGradient(0,0,0,SZ);
+  es.addColorStop(0,'rgba(0,0,0,0.1)');
+  es.addColorStop(0.12,'rgba(0,0,0,0)');
+  es.addColorStop(0.88,'rgba(0,0,0,0)');
+  es.addColorStop(1,'rgba(0,0,0,0.08)');
+  px.fillStyle=es; px.fillRect(0,0,SZ,SZ);
+  pathTile = pc;
+
+  // WALL tile — 3D block
+  const wc = document.createElement('canvas');
+  wc.width = wc.height = SZ;
+  const wx = wc.getContext('2d');
+  const lift = Math.max(3, Math.round(SZ*0.22));
+  // Top face (green)
+  const tg=wx.createLinearGradient(0,0,0,SZ-lift);
+  tg.addColorStop(0,'#72a848');
+  tg.addColorStop(0.5,'#5e8e38');
+  tg.addColorStop(1,'#4a7028');
+  wx.fillStyle=tg; wx.fillRect(0,0,SZ,SZ-lift);
+  // Front face (brown)
+  const fg=wx.createLinearGradient(0,SZ-lift,0,SZ);
+  fg.addColorStop(0,'#7a5828');
+  fg.addColorStop(1,'#422c10');
+  wx.fillStyle=fg; wx.fillRect(0,SZ-lift,SZ,lift);
+  // Top highlight
+  wx.fillStyle='rgba(255,255,255,0.14)';
+  wx.fillRect(0,0,SZ,Math.max(2,Math.round(SZ*0.05)));
+  // Left highlight
+  wx.fillStyle='rgba(255,255,255,0.07)';
+  wx.fillRect(0,0,Math.max(2,Math.round(SZ*0.04)),SZ-lift);
+  // Front shadow strip
+  wx.fillStyle='rgba(0,0,0,0.22)';
+  wx.fillRect(0,SZ-lift,SZ,Math.max(2,Math.round(lift*0.28)));
+  // Right shadow
+  wx.fillStyle='rgba(0,0,0,0.1)';
+  wx.fillRect(SZ-Math.max(2,Math.round(SZ*0.04)),0,Math.max(2,Math.round(SZ*0.04)),SZ-lift);
+  wallTile = wc;
+}
+
+// ══════════════════════════════════════════
+//  GAME OBJECTS
+// ══════════════════════════════════════════
+let dino  = {c:1,r:1};
+let dDir  = 'R';
+let dFrm  = 0;
+let zones = [];   // {c,r,label,idx}
+
+const ZCOL = [
+  {bg:'rgba(20,70,140,0.82)', bd:'#60b0f0', tx:'#ddf0ff'},
+  {bg:'rgba(90,30,130,0.82)', bd:'#b870f0', tx:'#f0deff'},
+  {bg:'rgba(20,100,50,0.82)', bd:'#50d080', tx:'#d8ffe8'},
+  {bg:'rgba(140,70,10,0.82)', bd:'#f0a030', tx:'#fff0d0'},
+];
+
+// Decorative static elements (trees, rocks) keyed by cell
+let decor = [];
+function buildDecor() {
+  decor = [];
+  for(let r=1;r<ROWS-1;r++)
+    for(let c=1;c<COLS-1;c++)
+      if(G[r][c]===1){
+        const h=((r*17+c*31)%100)/100;
+        if(h<0.35) decor.push({c,r,type:h<0.18?'tree':'bush'});
+      }
+}
+
+// ══════════════════════════════════════════
+//  DRAW
+// ══════════════════════════════════════════
+function draw() {
+  if(!G.length||!pathTile) return;
+  ctx.clearRect(0,0,CW,CH);
+
+  // Sky BG
+  const sky=ctx.createLinearGradient(0,0,0,CH);
+  sky.addColorStop(0,'#7aaa88');
+  sky.addColorStop(0.45,'#5a8860');
+  sky.addColorStop(1,'#3a6040');
+  ctx.fillStyle=sky; ctx.fillRect(0,0,CW,CH);
+
+  // Vignette
+  const vig=ctx.createRadialGradient(CW/2,CH/2,CH*0.15,CW/2,CH/2,CH*0.9);
+  vig.addColorStop(0,'rgba(0,0,0,0)');
+  vig.addColorStop(1,'rgba(0,0,0,0.55)');
+
+  // ── TILES ──
+  for(let r=0;r<ROWS;r++){
+    for(let c=0;c<COLS;c++){
+      const x=OX+c*SZ, y=OY+r*SZ;
+      ctx.drawImage(G[r][c]===0?pathTile:wallTile, x, y, SZ, SZ);
+    }
+  }
+
+  // ── GRASS FRINGE on walls ──
+  for(let r=0;r<ROWS-1;r++){
+    for(let c=0;c<COLS;c++){
+      if(G[r][c]===1 && G[r+1][c]===0){
+        const x=OX+c*SZ, y=OY+r*SZ;
+        const liftH=Math.max(3,Math.round(SZ*0.22));
+        // Hanging grass at bottom of block
+        ctx.fillStyle='#6aaa38';
+        for(let t=0;t<4;t++){
+          const tx=x+SZ*(0.12+t*0.22);
+          ctx.fillRect(tx, y+SZ-liftH, SZ*0.1, liftH*0.5);
+        }
+      }
+      if(G[r][c]===0 && r>0 && G[r-1][c]===1){
+        // Grass tufts on top of wall block above
+        const x=OX+c*SZ, wy=OY+(r-1)*SZ;
+        ctx.fillStyle='#4a8228';
+        for(let t=0;t<3;t++){
+          const tx=x+SZ*(0.15+t*0.28);
+          ctx.fillRect(tx, wy-SZ*0.06, SZ*0.08, SZ*0.13);
+        }
+      }
+    }
+  }
+
+  // ── DECORATIONS (trees/bushes) ──
+  decor.forEach(d=>{
+    const x=OX+d.c*SZ+SZ*0.5;
+    const y=OY+d.r*SZ;
+    if(d.type==='tree') drawTree(x,y,SZ);
+    else                drawBush(x,y+SZ*0.2,SZ);
+  });
+
+  // ── ANSWER ZONES ──
+  zones.forEach((z,i)=>{
+    const x=OX+z.c*SZ, y=OY+z.r*SZ;
+    drawZone(x,y,z.label,i);
+  });
+
+  // ── DINO ──
+  const dx=OX+dino.c*SZ, dy=OY+dino.r*SZ;
+  const bob=Math.sin(dFrm*0.18)*SZ*0.07;
+
+  // Shadow
+  ctx.fillStyle='rgba(0,0,0,0.28)';
+  ctx.beginPath();
+  ctx.ellipse(dx+SZ/2,dy+SZ*0.9,SZ*0.26,SZ*0.08,0,0,Math.PI*2);
+  ctx.fill();
+
+  ctx.save();
+  if(dDir==='L'){ ctx.scale(-1,1); ctx.translate(-(dx+SZ/2)*2, 0); }
+  drawDino(ctx, dx+SZ/2, dy+SZ/2+bob, SZ*0.78);
+  ctx.restore();
+
+  // ── Vignette overlay ──
+  ctx.fillStyle=vig; ctx.fillRect(0,0,CW,CH);
+
+  dFrm++;
+}
+
+function drawTree(cx,ty,sz){
+  // Trunk
+  ctx.fillStyle='#4a2e0a';
+  ctx.fillRect(cx-sz*0.06,ty+sz*0.5,sz*0.12,sz*0.45);
+  // Canopy
+  const layers=[[0,sz*0.42],[sz*0.16,sz*0.32],[sz*0.28,sz*0.22]];
+  layers.forEach(([yo,rr],i)=>{
+    ctx.fillStyle=i===0?'#285018':i===1?'#3a7028':'#4a8838';
+    ctx.beginPath();
+    ctx.ellipse(cx, ty+yo, rr, rr*1.1, 0, 0, Math.PI*2);
+    ctx.fill();
+  });
+}
+
+function drawBush(cx,by,sz){
+  ctx.fillStyle='#2e6020';
+  ctx.beginPath();
+  ctx.ellipse(cx,by,sz*0.28,sz*0.18,0,0,Math.PI*2);
+  ctx.fill();
+  ctx.fillStyle='#428030';
+  ctx.beginPath();
+  ctx.ellipse(cx-sz*0.1,by-sz*0.05,sz*0.18,sz*0.14,0,0,Math.PI*2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.ellipse(cx+sz*0.1,by-sz*0.05,sz*0.16,sz*0.13,0,0,Math.PI*2);
+  ctx.fill();
+}
+
+function drawDino(ctx, cx, cy, sz) {
+  // ── Cute chubby yellow dino ──
+  const s = sz * 0.42;
+  const C = {
+    body:    '#FFE629',   // vivid sunny yellow
+    bodyHi:  '#FFF588',   // pale lemon highlight
+    bodyShd: '#FFC200',   // deep golden shadow
+    belly:   '#FFFDE0',   // creamy white belly
+    outline: '#CC8800',   // warm brown outline
+    orange:  '#FF9500',   // orange spines
+    pink:    '#FFB3CA',   // rosy cheeks
+    white:   '#FFFFFF',
+    pupil:   '#1a0800',
+    tongue:  '#FF5C7A',
+    claws:   '#FFB700',
+  };
+
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.lineJoin = 'round';
+  ctx.lineCap  = 'round';
+
+  // ── Helper: filled ellipse with outline ──
+  function ellO(x,y,rx,ry,rot,fill,stroke,lw){
+    ctx.beginPath(); ctx.ellipse(x,y,rx,ry,rot||0,0,Math.PI*2);
+    ctx.fillStyle=fill; ctx.fill();
+    if(stroke){ ctx.strokeStyle=stroke; ctx.lineWidth=lw||s*0.06; ctx.stroke(); }
+  }
+
+  // ── TAIL ── (plump teardrop curving left)
+  ctx.fillStyle = C.bodyShd;
+  ctx.strokeStyle = C.outline; ctx.lineWidth = s*0.06;
+  ctx.beginPath();
+  ctx.moveTo(-s*0.38, s*0.22);
+  ctx.bezierCurveTo(-s*0.7, s*0.18, -s*1.0, -s*0.05, -s*0.95, -s*0.28);
+  ctx.bezierCurveTo(-s*0.88, -s*0.44, -s*0.6, -s*0.32, -s*0.38, -s*0.08);
+  ctx.closePath(); ctx.fill(); ctx.stroke();
+  // Tail highlight
+  ctx.fillStyle = C.body;
+  ctx.beginPath();
+  ctx.moveTo(-s*0.4, s*0.14);
+  ctx.bezierCurveTo(-s*0.65, s*0.1, -s*0.88, -s*0.04, -s*0.84, -s*0.22);
+  ctx.bezierCurveTo(-s*0.78, -s*0.34, -s*0.56, -s*0.24, -s*0.4, -s*0.06);
+  ctx.closePath(); ctx.fill();
+
+  // ── BACK LEG (behind body) ──
+  ellO(-s*0.3, s*0.58, s*0.18, s*0.24, 0.15, C.bodyShd, C.outline, s*0.06);
+  ellO(-s*0.3, s*0.58, s*0.14, s*0.19, 0.15, C.body, null);
+  // Back foot
+  ellO(-s*0.32, s*0.82, s*0.22, s*0.1, 0, C.bodyShd, C.outline, s*0.055);
+  ellO(-s*0.32, s*0.81, s*0.18, s*0.08, 0, C.body, null);
+  // Back claws
+  ctx.fillStyle=C.claws; ctx.strokeStyle=C.outline; ctx.lineWidth=s*0.04;
+  [-s*0.14, -s*0.32, -s*0.5].forEach(cx2=>{
+    ctx.beginPath();
+    ctx.moveTo(cx2, s*0.88); ctx.lineTo(cx2-s*0.04, s*0.98); ctx.lineTo(cx2+s*0.05, s*0.97);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+  });
+
+  // ── BODY ── (big round chubby)
+  ctx.fillStyle = C.bodyShd; ctx.strokeStyle = C.outline; ctx.lineWidth = s*0.08;
+  ctx.beginPath(); ctx.ellipse(0, s*0.08, s*0.68, s*0.6, 0, 0, Math.PI*2);
+  ctx.fill(); ctx.stroke();
+  // Body main colour
+  ellO(0, s*0.04, s*0.63, s*0.55, 0, C.body, null);
+  // Body highlight (top-right sheen)
+  ctx.fillStyle = C.bodyHi;
+  ctx.beginPath(); ctx.ellipse(s*0.12, -s*0.22, s*0.28, s*0.18, -0.4, 0, Math.PI*2);
+  ctx.fill();
+  // Belly oval
+  ellO(s*0.05, s*0.2, s*0.36, s*0.28, 0.1, C.belly, C.bodyShd, s*0.04);
+
+  // ── SPIKES on back ──
+  const spikes = [
+    [-s*0.18, -s*0.62, s*0.08, s*0.18, -0.5],
+    [ s*0.02, -s*0.64, s*0.07, s*0.16, -0.15],
+    [ s*0.2,  -s*0.6,  s*0.06, s*0.14,  0.2],
+  ];
+  spikes.forEach(([px,py,rw,rh,angle])=>{
+    ctx.save(); ctx.translate(px,py); ctx.rotate(angle);
+    ctx.fillStyle = C.orange; ctx.strokeStyle = C.outline; ctx.lineWidth = s*0.05;
+    ctx.beginPath(); ctx.ellipse(0,0,rw,rh,0,0,Math.PI*2);
+    ctx.fill(); ctx.stroke();
+    // Spike highlight
+    ctx.fillStyle = '#FFCC44';
+    ctx.beginPath(); ctx.ellipse(-rw*0.15,-rh*0.2,rw*0.45,rh*0.35,0,0,Math.PI*2); ctx.fill();
+    ctx.restore();
+  });
+
+  // ── FRONT ARM ──
+  ellO(s*0.42, s*0.3, s*0.14, s*0.22, -0.35, C.bodyShd, C.outline, s*0.055);
+  ellO(s*0.43, s*0.29, s*0.1, s*0.17, -0.35, C.body, null);
+  // Front hand/claws
+  ctx.fillStyle=C.claws; ctx.strokeStyle=C.outline; ctx.lineWidth=s*0.04;
+  [[s*0.52,s*0.46],[s*0.56,s*0.38],[s*0.49,s*0.53]].forEach(([hx,hy])=>{
+    ctx.beginPath();
+    ctx.moveTo(hx,hy); ctx.lineTo(hx+s*0.07,hy+s*0.06); ctx.lineTo(hx+s*0.06,hy-s*0.04);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+  });
+
+  // ── FRONT LEG ──
+  ellO(s*0.28, s*0.62, s*0.18, s*0.24, -0.1, C.bodyShd, C.outline, s*0.06);
+  ellO(s*0.28, s*0.62, s*0.14, s*0.19, -0.1, C.body, null);
+  // Front foot
+  ellO(s*0.32, s*0.84, s*0.22, s*0.1, 0, C.bodyShd, C.outline, s*0.055);
+  ellO(s*0.32, s*0.83, s*0.18, s*0.08, 0, C.body, null);
+  // Front claws
+  ctx.fillStyle=C.claws; ctx.strokeStyle=C.outline; ctx.lineWidth=s*0.04;
+  [s*0.14, s*0.32, s*0.5].forEach(cx3=>{
+    ctx.beginPath();
+    ctx.moveTo(cx3, s*0.9); ctx.lineTo(cx3-s*0.04, s*1.0); ctx.lineTo(cx3+s*0.05, s*0.99);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+  });
+
+  // ── NECK ──
+  ctx.fillStyle = C.bodyShd; ctx.strokeStyle = C.outline; ctx.lineWidth = s*0.07;
+  ctx.beginPath();
+  ctx.moveTo(s*0.28, -s*0.38);
+  ctx.bezierCurveTo(s*0.42, -s*0.6, s*0.52, -s*0.72, s*0.46, -s*0.84);
+  ctx.bezierCurveTo(s*0.62, -s*0.84, s*0.68, -s*0.7, s*0.56, -s*0.46);
+  ctx.bezierCurveTo(s*0.5, -s*0.3, s*0.42, -s*0.24, s*0.38, -s*0.18);
+  ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle=C.body;
+  ctx.beginPath();
+  ctx.moveTo(s*0.3, -s*0.4);
+  ctx.bezierCurveTo(s*0.42, -s*0.6, s*0.5, -s*0.7, s*0.47, -s*0.82);
+  ctx.bezierCurveTo(s*0.6, -s*0.82, s*0.64, -s*0.68, s*0.54, -s*0.46);
+  ctx.bezierCurveTo(s*0.48, -s*0.3, s*0.4, -s*0.22, s*0.36, -s*0.16);
+  ctx.closePath(); ctx.fill();
+
+  // ── HEAD ── (big round cute)
+  ellO(s*0.52, -s*1.04, s*0.42, s*0.38, 0.15, C.bodyShd, C.outline, s*0.08);
+  ellO(s*0.5,  -s*1.06, s*0.39, s*0.35, 0.15, C.body, null);
+  // Head highlight
+  ctx.fillStyle=C.bodyHi;
+  ctx.beginPath(); ctx.ellipse(s*0.38,-s*1.24,s*0.18,s*0.12,-0.3,0,Math.PI*2); ctx.fill();
+
+  // ── SNOUT ── (chubby round snout)
+  ellO(s*0.84, -s*0.98, s*0.22, s*0.18, -0.1, C.bodyShd, C.outline, s*0.06);
+  ellO(s*0.83, -s*1.0,  s*0.19, s*0.15, -0.1, C.body, null);
+  // Nostrils
+  ctx.fillStyle=C.outline;
+  ctx.beginPath(); ctx.ellipse(s*0.88,-s*1.06,s*0.04,s*0.025,0.3,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(s*0.98,-s*1.01,s*0.04,s*0.025,0.3,0,Math.PI*2); ctx.fill();
+
+  // ── SMILE ──
+  ctx.strokeStyle=C.outline; ctx.lineWidth=s*0.055;
+  ctx.beginPath();
+  ctx.moveTo(s*0.7, -s*0.9);
+  ctx.quadraticCurveTo(s*0.82, -s*0.78, s*0.98, -s*0.86);
+  ctx.stroke();
+  // Tongue peeking
+  ellO(s*0.84, -s*0.8, s*0.08, s*0.05, 0.1, C.tongue, C.outline, s*0.03);
+
+  // ── CHEEK BLUSH ──
+  ctx.globalAlpha=0.55;
+  ellO(s*0.34, -s*0.92, s*0.1, s*0.07, 0, C.pink, null);
+  ellO(s*0.72, -s*0.9,  s*0.09, s*0.065, 0, C.pink, null);
+  ctx.globalAlpha=1;
+
+  // ── EYE ── (big cute eye)
+  // White sclera
+  ellO(s*0.52, -s*1.2, s*0.16, s*0.16, 0, C.white, C.outline, s*0.055);
+  // Iris — warm brown
+  ellO(s*0.54, -s*1.19, s*0.11, s*0.11, 0, '#5C3200', null);
+  // Pupil
+  ellO(s*0.55, -s*1.19, s*0.07, s*0.07, 0, C.pupil, null);
+  // Catchlight
+  ctx.fillStyle=C.white;
+  ctx.beginPath(); ctx.arc(s*0.6,-s*1.23,s*0.035,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(s*0.51,-s*1.14,s*0.018,0,Math.PI*2); ctx.fill();
+  // Eyelashes (cute curly top)
+  ctx.strokeStyle=C.outline; ctx.lineWidth=s*0.04;
+  [[s*0.38,-s*1.33,-0.4],[s*0.52,-s*1.36,0],[s*0.66,-s*1.31,0.4]].forEach(([ex,ey,rot])=>{
+    ctx.save(); ctx.translate(ex,ey); ctx.rotate(rot);
+    ctx.beginPath(); ctx.moveTo(0,0); ctx.quadraticCurveTo(s*0.04,-s*0.1,-s*0.02,-s*0.16);
+    ctx.stroke(); ctx.restore();
+  });
+
+  ctx.restore();
+}
+
+function drawZone(x,y,label,i){
+  const s=ZCOL[i];
+  const p=SZ*0.07, rr=SZ*0.18;
+  const zx=x+p,zy=y+p,zw=SZ-p*2,zh=SZ-p*2;
+
+  // Drop shadow
+  ctx.fillStyle='rgba(0,0,0,0.38)';
+  rRect(ctx,zx+3,zy+3,zw,zh,rr); ctx.fill();
+
+  // Background
+  ctx.fillStyle=s.bg;
+  rRect(ctx,zx,zy,zw,zh,rr); ctx.fill();
+
+  // Glow border
+  ctx.save();
+  ctx.shadowColor=s.bd; ctx.shadowBlur=12;
+  ctx.strokeStyle=s.bd; ctx.lineWidth=2.2;
+  rRect(ctx,zx,zy,zw,zh,rr); ctx.stroke();
+  ctx.restore();
+
+  // Text
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.font=`bold ${Math.round(SZ*0.19)}px Azim,sans-serif`;
+  ctx.fillStyle='rgba(0,0,0,0.55)';
+  wrapT(ctx,label,zx+zw/2+1,zy+zh/2+2,zw-8,SZ*0.22);
+  ctx.fillStyle=s.tx;
+  wrapT(ctx,label,zx+zw/2,zy+zh/2,zw-8,SZ*0.22);
+}
+
+function rRect(ctx,x,y,w,h,r){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y);
+  ctx.arcTo(x+w,y,  x+w,y+h,r);
+  ctx.arcTo(x+w,y+h,x,  y+h,r);
+  ctx.arcTo(x,  y+h,x,  y,  r);
+  ctx.arcTo(x,  y,  x+w,y,  r);
+  ctx.closePath();
+}
+
+function wrapT(ctx,text,cx,cy,maxW,lh){
+  const words=text.split(' ');
+  let lines=[],line='';
+  for(const w of words){
+    const t=line?line+' '+w:w;
+    if(ctx.measureText(t).width>maxW&&line){lines.push(line);line=w;}
+    else line=t;
+  }
+  if(line)lines.push(line);
+  const sy=cy-((lines.length-1)*lh)/2;
+  lines.forEach((l,i)=>ctx.fillText(l,cx,sy+i*lh));
+}
+
+// ══════════════════════════════════════════
+//  ZONE PLACEMENT
+// ══════════════════════════════════════════
+function placeZones(opts){
+  zones=[];
+  const open=[];
+  for(let r=1;r<ROWS-1;r++)
+    for(let c=1;c<COLS-1;c++)
+      if(G[r][c]===0 && !(r<=2&&c<=2))
+        open.push({c,r});
+  shuf(open);
+
+  // Greedy spread: pick 4 cells far apart
+  const picked=[];
+  const minD=4;
+  for(const p of open){
+    if(picked.length>=4) break;
+    if(picked.every(pp=>Math.abs(pp.c-p.c)+Math.abs(pp.r-p.r)>=minD))
+      picked.push(p);
+  }
+  // Fallback if not enough spread
+  for(const p of open){
+    if(picked.length>=4) break;
+    if(!picked.find(pp=>pp.c===p.c&&pp.r===p.r)) picked.push(p);
+  }
+
+  picked.forEach((p,i)=>zones.push({c:p.c,r:p.r,label:opts[i],idx:i}));
+}
+
+// ══════════════════════════════════════════
+//  GAME STATE
+// ══════════════════════════════════════════
+let qIdx=0, lives=3, score=0, busy=false;
+let timerSec=0, timerInt;
+
+function loadQ(){
+  if(qIdx>=QS.length){endGame();return;}
+  const s=QS[qIdx];
+  document.getElementById('qtEl').textContent=s.q;
+  document.getElementById('qnEl').textContent=(qIdx+1)+'...';
+
+  buildMaze();
+  buildDecor();
+  dino={c:1,r:1}; dDir='R';
+  placeZones(s.o);
+  busy=false;
+  hideFf();
+}
+
+// ── MOVE ──
+function mv(dir){
+  if(busy) return;
+  dDir=dir;
+  let dc=0,dr=0;
+  if(dir==='U')dr=-1;
+  if(dir==='D')dr= 1;
+  if(dir==='L')dc=-1;
+  if(dir==='R')dc= 1;
+  const nc=dino.c+dc, nr=dino.r+dr;
+  if(nc<0||nc>=COLS||nr<0||nr>=ROWS||G[nr][nc]===1) return;
+  dino.c=nc; dino.r=nr;
+
+  const z=zones.find(z=>z.c===nc&&z.r===nr);
+  if(z) checkAns(z.idx);
+}
+
+document.addEventListener('keydown',e=>{
+  const m={ArrowUp:'U',ArrowDown:'D',ArrowLeft:'L',ArrowRight:'R',w:'U',s:'D',a:'L',d:'R'};
+  if(m[e.key]){e.preventDefault();mv(m[e.key]);}
+});
+
+function checkAns(idx){
+  if(busy) return;
+  busy=true;
+  const ok=QS[qIdx].a===idx;
+  if(ok){
+    score++;
+    document.getElementById('scEl').textContent=score;
+    showFf(true,'✅','BETUL!');
+  }else{
+    lives--;
+    updHearts();
+    showFf(false,'❌','SALAH!');
+    const mw=document.getElementById('mwrap');
+    mw.classList.add('shk');
+    setTimeout(()=>mw.classList.remove('shk'),400);
+  }
+  setTimeout(()=>{
+    if(lives<=0){showGO();return;}
+    qIdx++;
+    loadQ();
+  },1400);
+}
+
+function updHearts(){
+  ['h1','h2','h3'].forEach((id,i)=>{
+    document.getElementById(id).classList.toggle('lost',i>=lives);
+  });
+}
+function showFf(ok,ico,txt){
+  const el=document.getElementById('ffEl');
+  document.getElementById('ffIco').textContent=ico;
+  document.getElementById('ffTxt').textContent=txt;
+  el.className='ff show '+(ok?'ok':'bad');
+}
+function hideFf(){ document.getElementById('ffEl').className='ff'; }
+function showGO(){ document.getElementById('goEl').classList.add('show'); }
+function endGame(){
+  localStorage.setItem('akt1Score',score);
+  window.location.href='/Bidang3/Latihan_Interaktif/Bidang3_Akt1_LI02_Penutup.html';
+}
+function restart(){
+  localStorage.clear();
+  window.location.href='/Bidang3/Latihan_Interaktif/Bidang3_Akt1_LI02_Tajuk.html';
+}
+
+// ── TIMER ──
+function startTimer(){
+  timerSec=0; clearInterval(timerInt);
+  timerInt=setInterval(()=>{
+    timerSec++;
+    const m=Math.floor(timerSec/60),s=String(timerSec%60).padStart(2,'0');
+    document.getElementById('timerEl').textContent=`${m}:${s}`;
+  },1000);
+}
+
+// ── ANIMATION LOOP ──
+function loop(){ draw(); requestAnimationFrame(loop); }
+
+// ── INIT ──
+window.addEventListener('load',()=>{
+  resize(); loadQ(); startTimer(); loop();
+});
+window.addEventListener('resize',resize);
+</script>
+</body>
+</html>

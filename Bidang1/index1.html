@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+<title>TAJUK: SEBAB DAN AKIBAT</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+
+<style>
+html, body{
+  width:100%;
+  height:100%;
+  margin:0;
+  overflow:hidden;
+  background:black;
+}
+video::-webkit-media-controls-download-button { display: none !important; }
+video::-webkit-media-controls-fullscreen-button { display: none !important; }
+video::-webkit-media-controls-enclosure { overflow: hidden; }
+
+
+  
+@font-face {
+  font-family: 'Azim';
+  src: url('../../fonts/Azim-Medium.otf');
+}
+.font-azim { font-family: 'Azim', sans-serif; }
+
+
+</style>
+
+</head>
+
+<body class="w-full h-screen flex items-center justify-center relative font-azim">
+
+<!-- VIDEO CONTAINER -->
+<video id="videoPlayer"
+    class="w-full h-full object-contain bg-black"
+    playsinline
+    webkit-playsinline
+    x5-playsinline
+    
+></video>
+
+<img id=startImg src="../images/Bidang1/startImg1.png" class="absolute flex justify-center items-center w-full h-full">
+
+  <!-- START BUTTON -->
+  <button id="startBtn"
+    class="absolute bottom-10 left-1/2 -translate-x-1/2 flex justify-center items-center bg-yellow-500  px-6 md:px-8 py-2 md:py-3 text-black font-bold  rounded-xl text-lg md:text-xl z-20 cursor-pointer transition-all duration-200  shadow-[inset_0_0_0_3px_#fff3d6,0_4px_0_#995c64] active:translate-y-[2px] ">
+    MULA
+  </button>
+
+  <!-- PREV BUTTON -->
+  <img id="prevBtn"
+    src="../images/Buttons/prevBtn.png"
+    class="hidden absolute left-3 md:left-5 top-1/2 -translate-y-1/2 w-12 md:w-24 cursor-pointer select-none z-20"/>
+
+  <!-- NEXT BUTTON -->
+  <img id="nextBtn"
+    src="../images/Buttons/nextBtn.png"
+    class="hidden absolute right-3 md:right-5 top-1/2 -translate-y-1/2 w-12 md:w-24 cursor-pointer select-none z-20"/>
+
+<!-- FINISH POPUP -->
+<div id="popup"
+  class="hidden absolute inset-0 flex flex-rows items-center justify-center z-30 bg-[length:100%_100%] bg-center bg-no-repeat px-auto gap-6" style="background-image: url('../images/Bidang1/bg1.png');">
+    <h2 class="text-2xl md:text-3xl font-bold mb-6"></h2>
+
+    <button id="finishBtn"
+      class="flex justify-center items-center bg-yellow-500 w-40 h-14 lg:w-60 lg:h-20 2xl:w-70 2xl:h-26 text-black font-bold  rounded-xl text-lg md:text-xl z-20 cursor-pointer transition-all duration-200  shadow-[inset_0_0_0_3px_#fff3d6,0_4px_0_#995c64] active:translate-y-[2px] ">
+      SELESAI
+    </button>
+
+    <button id="replayBtn"
+      class="flex justify-center items-center bg-yellow-500 w-40 h-14 lg:w-60 lg:h-20 2xl:w-70 2xl:h-26 text-black font-bold  rounded-xl text-lg md:text-xl z-20 cursor-pointer transition-all duration-200  shadow-[inset_0_0_0_3px_#fff3d6,0_4px_0_#995c64] active:translate-y-[2px] ">
+      ULANG SEMULA
+    </button>
+  </div>
+
+
+<script>
+const videoPlayer = document.getElementById("videoPlayer");
+const startImg = document.getElementById("startImg");
+const startBtn = document.getElementById("startBtn");
+const nextBtn = document.getElementById("nextBtn");
+const prevBtn = document.getElementById("prevBtn");
+const popup = document.getElementById("popup");
+const finishBtn = document.getElementById("finishBtn");
+const replayBtn = document.getElementById("replayBtn");
+
+// ===== VIDEO LIST =====
+const startVideo = "../videos/Bidang1/01_sebab_akibat.mp4";
+const videos = [
+  "../videos/Bidang1/02_sebab_akibat.mp4",
+  "../videos/Bidang1/03_sebab_akibat.mp4",
+  "../videos/Bidang1/04_sebab_akibat.mp4",
+  "../videos/Bidang1/05_sebab_akibat.mp4",
+  "../videos/Bidang1/06_sebab_akibat.mp4",
+  "../videos/Bidang1/07_sebab_akibat.mp4"
+];
+
+let currentIndex = -1; // -1 = startVideo
+let audioCache = {};
+function playSound(src) {
+  if (!audioCache[src]) audioCache[src] = new Audio(src);
+  audioCache[src].currentTime = 0;
+  audioCache[src].play().catch(err => console.warn("Audio play prevented:", err));
+}
+
+// ===== START BUTTON =====
+startBtn.addEventListener("click", () => {
+  playSound('../audio/pop.mp3');
+  startBtn.classList.add("hidden");
+  startImg.classList.add("hidden");
+  videoPlayer.src = startVideo;
+  videoPlayer.controls = false;
+  videoPlayer.setAttribute("controlsList", "nodownload nofullscreen noremoteplayback");
+  videoPlayer.disablePictureInPicture = true;
+
+  videoPlayer.play();
+});
+
+// ===== VIDEO ENDED =====
+videoPlayer.addEventListener("ended", () => {
+  if (currentIndex === -1) {
+    nextBtn.classList.remove("hidden");
+    return;
+  }
+
+  if (currentIndex === videos.length - 1) {
+    popup.classList.remove("hidden");
+  }
+});
+
+// ===== NEXT BUTTON =====
+nextBtn.addEventListener("click", () => {
+  playSound('../audio/pop.mp3');
+  currentIndex = currentIndex === -1 ? 0 : currentIndex + 1;
+  loadVideo();
+});
+
+// ===== PREV BUTTON =====
+prevBtn.addEventListener("click", () => {
+  playSound('../audio/pop.mp3');
+  if (currentIndex > 0) {
+    currentIndex--;
+    loadVideo();
+  }
+});
+
+// ===== LOAD VIDEO FUNCTION =====
+function loadVideo() {
+  popup.classList.add("hidden");
+
+  videoPlayer.src = videos[currentIndex];
+  videoPlayer.controls = true;
+  videoPlayer.removeAttribute("controlsList");
+  videoPlayer.disablePictureInPicture = false;
+  videoPlayer.play();
+
+  // Show/hide Prev button
+  prevBtn.classList.toggle("hidden", currentIndex <= 0);
+
+  // Show/hide Next button
+  nextBtn.classList.toggle("hidden", currentIndex === videos.length - 1);
+}
+
+// ===== FINISH BUTTON =====
+finishBtn.addEventListener("click", () => {
+  playSound('../audio/pop.mp3');
+  window.location.href = "../main.html";
+});
+
+// ===== REPLAY BUTTON =====
+replayBtn.addEventListener("click", () => {
+  playSound('../audio/pop.mp3');
+  currentIndex = 0;
+  loadVideo();
+});
+
+// ===== RESIZE HANDLING =====
+window.addEventListener("resize", () => {
+  // video and buttons are all responsive via Tailwind
+});
+</script>
+
+</body>
+</html>
